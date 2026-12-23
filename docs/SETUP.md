@@ -76,3 +76,25 @@ If the owner loses every authenticator, open **Authentication > Users** in Supab
 Copy `web/.env.example` to `web/.env` and fill in the values. Git ignores that file.
 
 The database and whole-system tests run on GitHub, on a Supabase that is created for the test and thrown away. To run them here, install Docker and the Supabase CLI, then follow the commands in `.github/workflows/checks.yml`.
+
+## Keys for orders, payments and email
+
+Open Cloudflare > Workers & Pages > `honest-harvest-test` > **Settings** > **Variables and Secrets**. Add each one with the type **Secret**, then press **Deploy**. A publish from GitHub keeps them.
+
+| Name | Where to copy it from | Without it |
+| --- | --- | --- |
+| `SUPABASE_SECRET_KEY` | Supabase > Project Settings > API Keys > **Secret keys** (starts with `sb_secret_`) | Nobody can order |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay in **Test Mode** > Account & Settings > API Keys (starts with `rzp_test_`) | Only cash on delivery |
+| `RAZORPAY_WEBHOOK_SECRET` | You make it up yourself: a long random password | Orders are confirmed only while the customer's page is open |
+| `RESEND_API_KEY` | Resend > API Keys, permission **Sending access** | No order emails |
+| `EMAIL_FROM` | `Honest Harvest <orders@your-domain>`, after the domain is verified in Resend | No order emails |
+
+Then tell Razorpay where to send its messages: Razorpay in **Test Mode** > Account & Settings > **Webhooks** > Add.
+
+- Address: the test site link followed by `/api/razorpay-webhook`
+- Secret: the same value as `RAZORPAY_WEBHOOK_SECRET`
+- Events: `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`
+
+Use only test keys here. The live shop gets its own keys later.
+
+To try it, use Razorpay's test cards and test UPI names from https://razorpay.com/docs/payments/payments/test-card-details/. No real money moves.

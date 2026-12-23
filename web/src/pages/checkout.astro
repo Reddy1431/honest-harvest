@@ -1,0 +1,15 @@
+---
+import { env } from 'cloudflare:workers'
+import CheckoutPage from '../components/CheckoutPage.tsx'
+import Shop from '../layouts/Shop.astro'
+import { allowRazorpay } from '../lib/csp.ts'
+import { canPayOnline } from '../lib/server.ts'
+
+export const prerender = false
+allowRazorpay(Astro.csp)
+---
+
+<Shop title="Checkout · Honest Harvest" hideFromSearch narrow plain>
+  <h1>Checkout</h1>
+  <CheckoutPage client:only="react" online={canPayOnline(env)}><p slot="fallback" role="status">Loading…</p></CheckoutPage>
+</Shop>

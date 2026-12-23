@@ -34,3 +34,12 @@ One line each, newest last. The full database design is in [DATABASE.md](DATABAS
 - 2026-12-23: A buying rule is shown in the shop only after the owner marks it as settled in the admin panel.
 - 2026-12-23: Without `SITE_URL`, the site says "Test site" on every page and hides from search engines. Only the live shop sets it.
 - 2026-12-23: Business name, phone, address, FSSAI and GST numbers are kept in the admin settings, not in the code.
+- 2026-12-23: Delivery is charged for every started half kilo of packed weight, at the price per kilo set in the admin panel. Until the owner sets that price, nobody can order.
+- 2026-12-23: Orders go only to pincodes that start with 50 (Telangana) or 51, 52 and 53 (Andhra Pradesh). The owner can change this in the settings.
+- 2026-12-23: One database function works out every price. The checkout page shows its answer and the order uses it again, so the two can never differ.
+- 2026-12-23: Each tap on "Pay" has its own number. The same number sent twice gives the same order. A customer has one unpaid order at a time.
+- 2026-12-23: Our server asks Razorpay what happened after a payment, after a lost connection and when an unpaid order is opened. Razorpay's own message can also confirm the order. Whichever comes first wins, and the other changes nothing.
+- 2026-12-23: While a bank has said yes but the money has not arrived, the customer is told not to pay again.
+- 2026-12-23: Secret keys are typed into Cloudflare as secrets and are not listed in `cloudflare.config.ts`, because a listed key that is missing stops every publish. This replaces the earlier note about `bindings.secret()`.
+- 2026-12-23: On an invoice, the discount and the delivery fee are shared between the items by value, and GST is taken out of the price. The tax adviser must confirm this.
+- 2026-12-23: The order email is sent once per order. If sending fails twice, the order is still safe and visible in the customer's account.

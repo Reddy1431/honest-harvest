@@ -89,3 +89,20 @@ footer :focus-visible { outline-color: var(--yellow); box-shadow: none; }
   .buybar { position: static; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
 }
+
+/* Checkout, order and invoice */
+.bill { margin: 0 0 var(--space); }
+.bill div { display: flex; justify-content: space-between; gap: var(--space); padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.bill dd { margin: 0; white-space: nowrap; }
+.bill .total { font-size: 1.25rem; font-weight: 700; border-bottom: 2px solid var(--green-dark); }
+.coupon { display: grid; grid-template-columns: 1fr auto; gap: 0 0.5rem; margin-bottom: var(--space); }
+.coupon label, .coupon p { grid-column: 1 / -1; }
+form.coupon > button[type='submit'] { width: auto; }
+.razorpay-container > iframe { min-height: 100% !important; } /* Razorpay's own rule, which our security rules block */
+.parties { display: flex; flex-wrap: wrap; gap: 0 3rem; }
+.scroll { overflow-x: auto; margin-bottom: var(--space); }
+.invoice table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.invoice th, .invoice td { padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.invoice th:first-child, .invoice td:first-child { text-align: left; white-space: normal; min-width: 9rem; }
+@media print { .top, .test, footer, .skip, .noprint { display: none !important; } body { background: #fff; font-size: 10pt; } main { padding: 0; } .scroll { overflow: visible; } }
+.wide + .hint { margin-top: 0.75rem; }

@@ -5,6 +5,7 @@ import { explain } from '../../lib/errors.ts'
 import { db } from '../../lib/supabase.ts'
 import { forgetDrafts } from '../form.tsx'
 import { BatchDetail, BatchList, Receive, StockList } from './Batches.tsx'
+import { Coupons } from './Coupons.tsx'
 import { Home } from './Home.tsx'
 import { admin, go, type Me, MeContext, Title, useRoute } from './parts.tsx'
 import { ProductDetail, ProductForm, ProductList } from './Products.tsx'
@@ -20,6 +21,7 @@ const screens: Record<string, Screen> = {
   batches: { title: 'Batches', roles: ['sourcing', 'quality', 'packing'], show: () => <BatchList />, one: (id) => <BatchDetail id={id} /> },
   stock: { title: 'Stock', roles: ['sourcing', 'quality', 'packing'], show: () => <StockList /> },
   products: { title: 'Products', roles: ['sourcing', 'quality', 'packing'], show: () => <ProductList />, one: (id) => <ProductDetail id={id} />, add: () => <ProductForm />, addRoles: [] },
+  coupons: { title: 'Coupons', roles: [], show: () => <Coupons /> },
   staff: { title: 'Staff', roles: [], show: () => <Staff /> },
   settings: { title: 'Settings', roles: [], show: () => <Settings /> },
 }

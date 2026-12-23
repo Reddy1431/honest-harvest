@@ -38,3 +38,15 @@ for n in $(sql -c "select id from public.orders where status = 'awaiting_payment
 done
 wait
 expect "a single-use coupon is used once" "$(sql -c "select count(*) from public.coupon_uses")" "1"
+
+# The whole order in one step: 12 taps of one customer with the same number, then two customers fighting for the last packs.
+sql -c "update public.shop_settings set delivery_paise_per_kg = 9000" -c "select tests.new_batch('new', 'Oil', 40, 'passed', 3)" > /dev/null
+place() { sql -c "begin; select public.place_order(tests.person('$1'), '$2', jsonb_build_array(jsonb_build_object('pack', tests.id('oil pack'), 'quantity', $3)),
+  (select min(id) from public.addresses where customer_id = tests.id('$1')), null, 'razorpay', $4); select pg_sleep(0.1); commit" > /dev/null 2>&1; }
+for _ in $(seq 12); do place alice 00000000-0000-4000-8000-00000000000a 1 19000 & done
+wait
+expect "12 taps make one order and hold one pack" "$(sql -c "select count(*) || ' ' || tests.stock('new') from public.orders where request_id is not null")" "1 2/1/0"
+place alice 00000000-0000-4000-8000-00000000000b 2 33500 & place bob 00000000-0000-4000-8000-00000000000c 2 33500 &
+wait
+expect "two customers and the last packs: stock is never below zero" "$(sql -c "select available >= 0 and available + held = 3 and held in (2, 3) from public.pack_stock where batch_id = tests.id('new')")" "t"
+expect "nobody holds more than they ordered" "$(sql -c "select bool_and(held = (select sum(i.quantity) from public.order_items i join public.orders o on o.id = i.order_id where o.request_id is not null and o.status = 'awaiting_payment')) from public.pack_stock where batch_id = tests.id('new')")" "t"

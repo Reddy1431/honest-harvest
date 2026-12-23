@@ -75,8 +75,9 @@ select is((select invoice_no from public.orders where id = tests.id('too late'))
 -- Wrong or second payment
 select is(public.confirm_payment('rzp_in time', 'pay_5', 100), 'refund_due', 'a payment of the wrong amount does not confirm the order');
 select is(tests.order_status('in time'), 'awaiting_payment', 'the order still waits');
-insert into public.payments (order_id, method, amount_paise, razorpay_order_id) values (tests.id('in time'), 'razorpay', 10000, 'rzp_again'), (tests.id('in time'), 'razorpay', 10000, 'rzp_twice');
+insert into public.payments (order_id, method, amount_paise, razorpay_order_id) values (tests.id('in time'), 'razorpay', 10000, 'rzp_again');
 select is(public.confirm_payment('rzp_again', 'pay_6', 10000), 'paid', 'the right payment confirms it');
+insert into public.payments (order_id, method, amount_paise, razorpay_order_id) values (tests.id('in time'), 'razorpay', 10000, 'rzp_twice');
 select is(public.confirm_payment('rzp_twice', 'pay_7', 10000), 'refund_due', 'a second payment for the same order is refunded');
 select matches((select invoice_no from public.orders where id = tests.id('in time')), '/00004$', 'problems leave no gap in invoice numbers');
 select matches(private.next_invoice_no('2027-03-31'), '^HH/26-27/', 'March belongs to the old financial year');

@@ -1,0 +1,11 @@
+---
+import OrderPage from '../components/OrderPage.tsx'
+import Shop from '../layouts/Shop.astro'
+import { allowRazorpay } from '../lib/csp.ts'
+
+allowRazorpay(Astro.csp)
+---
+
+<Shop title="Your order · Honest Harvest" hideFromSearch narrow plain>
+  <OrderPage client:load />
+</Shop>

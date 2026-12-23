@@ -10,6 +10,7 @@ const limits: Record<string, string> = {
   price_not_above_mrp: 'The price cannot be higher than the MRP.',
   packed_not_below_net: 'The packed weight cannot be less than the net weight.',
   movement_needs_reason: 'Enter a reason.',
+  pincode_starts: 'Enter the first digits of the pincodes, with commas between them. For example 50, 51, 52, 53.',
   pack_stock_available_check: 'There are not that many packs in stock.',
 }
 

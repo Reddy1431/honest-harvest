@@ -153,9 +153,34 @@ Orders, payments and invoice numbers are written only by our server, never direc
 - `shop_settings` also holds the business name, address, phone, FSSAI and GST numbers.
 - `shop_products`, `shop_product` and `shop_packs` give the shop pages everything in one request. They show only what a visitor may see, and never more than 50 packs in stock.
 
+## Added in Phase 4
+
+**How we prevent overselling**
+
+1. Placing an order and holding its packs happen in one step. Either both are saved or neither is.
+2. The packs of a batch are locked while they are being taken, so two people cannot take the same pack. The second one is told that it is sold out.
+3. The database itself refuses a stock number below zero.
+4. Only passed, unexpired batches count. If a batch is stopped while someone is paying, another batch is used, or the money goes back.
+5. Packs of an unpaid order are free again after 15 minutes, or at once if the customer gives up.
+
+**How we prevent double charging**
+
+1. Each tap on "Pay" carries its own number. If it arrives twice, the second one gets the first order.
+2. One order has one Razorpay order, and Razorpay takes money for it only once. A second try uses the same one.
+3. An unpaid order must be finished or given up before a new checkout.
+4. A payment counts only after our server has checked Razorpay's signature or asked Razorpay itself. The browser's word is never enough.
+5. Every Razorpay message has a number, and a repeated message changes nothing.
+6. One order can have only one paid payment. The database refuses a second one, and that money becomes a refund request.
+
+**Functions**
+
+- `quote_order`: the price of a cart for the signed-in customer. `place_order` uses the same calculation again.
+- `place_order`, `save_razorpay_order`, `order_to_pay`, `razorpay_event`, `take_order_email`: only for our server.
+- `my_order`: one order with its items and batches, only for the customer who placed it.
+- `shop_settings` also holds the pincodes we deliver to and the number of days until delivery.
+
 ## Left for later phases
 
-- **Phase 4:** creating an order from a cart, with the price, discount and delivery fee calculation.
 - **Phase 5:** cancelling a paid order, order status from courier updates, the list of customers for a stopped batch.
 - **In the plan but in no phase yet:** reviews, banners, gift boxes and referral rewards.
 
@@ -163,3 +188,5 @@ Orders, payments and invoice numbers are written only by our server, never direc
 
 - The invoice number format, and giving the number at confirmation rather than at dispatch.
 - Whether refunds need numbered credit notes.
+- GST on the delivery fee, and how the discount is shared between items with different GST rates.
+- What an invoice must say if the business has no GST number yet.

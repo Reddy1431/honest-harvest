@@ -1,8 +1,8 @@
 import type { ComponentProps } from 'react'
 import type { Role } from '../../lib/admin.ts'
 import type { ShopDetails } from '../../lib/shop.ts'
-import { showDate } from '../../lib/units.ts'
-import { Choice, Count, Field, Form, Phone, Tick, type Values } from '../form.tsx'
+import { fromPaise, showDate, toPaise } from '../../lib/units.ts'
+import { Choice, Count, Field, Form, Phone, Rupees, Tick, type Values } from '../form.tsx'
 import { admin, More, Show, Title, useData } from './parts.tsx'
 
 const roles: Record<Role, string> = { sourcing: 'Sourcing: suppliers and buying', quality: 'Quality: checks and stopping batches', packing: 'Packing: packs and stock', owner: 'Owner: everything' }
@@ -52,6 +52,21 @@ export function Settings() {
             <h2>Alerts</h2>
             <Form button="Save alerts" save={save}>
               <Count label="Warn me this many days before expiry" name="expiry_alert_days" required defaultValue={s.expiry_alert_days} />
+            </Form>
+            <h2>Orders and delivery</h2>
+            {s.delivery_paise_per_kg === null && <p className="warn">Nobody can order until you set the delivery price.</p>}
+            <Form button="Save order rules" done="Saved" save={async (v) => {
+              await admin.changeSettings({
+                delivery_paise_per_kg: toPaise(v.perKg ?? ''), cod_max_paise: toPaise(v.cod ?? ''), delivery_days: Number(v.days), extra_days_made_to_order: Number(v.extra),
+                complaint_days: Number(v.complaint) || null, deliver_to: v.areas?.split(',').map((start) => start.trim()).filter(Boolean),
+              })
+            }}>
+              <Rupees label="Delivery price for each kilo" name="perKg" required hint="Counted for every started half kilo of packed weight." defaultValue={s.delivery_paise_per_kg === null ? '' : fromPaise(s.delivery_paise_per_kg)} />
+              <Rupees label="Largest order for cash on delivery" name="cod" hint="Leave it empty to switch cash on delivery off." defaultValue={s.cod_max_paise === null ? '' : fromPaise(s.cod_max_paise)} />
+              <Field label="Pincodes we deliver to" name="areas" required hint="First digits, with commas. 50 is Telangana. 51, 52 and 53 are Andhra Pradesh. For all of India enter 1, 2, 3, 4, 5, 6, 7, 8." defaultValue={s.deliver_to.join(', ')} />
+              <Count label="Days until delivery" name="days" required defaultValue={s.delivery_days} />
+              <Count label="Extra days for food made to order" name="extra" required defaultValue={s.extra_days_made_to_order} />
+              <Count label="Days to report a problem after delivery" name="complaint" defaultValue={s.complaint_days ?? ''} />
             </Form>
             <h2>Shop details</h2>
             <p>Customers see these on the contact page, in emails and on invoices.</p>

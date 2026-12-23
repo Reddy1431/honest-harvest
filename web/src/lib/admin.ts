@@ -41,7 +41,14 @@ export type Product = {
   pack_sizes: Pack[]
 }
 export type CategoryRule = { id: number; name: string; we_buy: string; we_reject: string; rule_settled: boolean }
-export type Settings = ShopDetails & { expiry_alert_days: number }
+export type Settings = ShopDetails & {
+  expiry_alert_days: number; delivery_paise_per_kg: number | null; cod_max_paise: number | null; deliver_to: string[]; delivery_days: number
+  extra_days_made_to_order: number
+}
+export type Coupon = {
+  id: number; code: string; percent_off: number | null; amount_off_paise: number | null; max_discount_paise: number | null; min_order_paise: number
+  ends_at: string | null; max_uses: number | null; max_uses_per_customer: number; active: boolean; coupon_uses: { order_id: number }[]
+}
 export type StaffMember = { user_id: string; email: string; roles: Role[]; two_step: boolean; last_sign_in_at: string | null }
 export type LowStock = { pack_size_id: number; product_id: number; product_name: string; label: string; low_stock_at: number; packs: number }
 export type NearExpiry = { batch_id: number; batch_no: string; product_name: string; expires_on: string; packs: number; loose_g: number }
@@ -118,6 +125,9 @@ export const adminFor = (db: SupabaseClient) => {
     },
     settings: () => read<Settings>(db.from('shop_settings').select('*').single()),
     changeSettings: (values: object) => change('shop_settings', 1, values),
+    coupons: () => read<Coupon[]>(db.from('coupons').select('*, coupon_uses(order_id)').order('id', { ascending: false }).limit(50)),
+    addCoupon: async (values: object) => { await read(db.from('coupons').insert(values).select('id').single()) },
+    changeCoupon: (id: number, values: object) => change('coupons', id, values),
 
     lowStock: () => read<LowStock[]>(db.from('low_stock').select('*').order('product_name')),
     nearExpiry: () => read<NearExpiry[]>(db.from('near_expiry').select('*').order('expires_on')),
