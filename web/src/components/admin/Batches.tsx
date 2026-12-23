@@ -6,7 +6,7 @@ import { admin, Checks, Facts, go, More, Show, Status, Title, useData, useMe } f
 import { BatchCheck, LabTest, StopBatch } from './Quality.tsx'
 
 const loose = (b: Batch) => b.received_g - b.packed_g - b.wasted_g
-const expired = (b: { expires_on: string | null }) => Boolean(b.expires_on && b.expires_on <= today())
+export const expired = (b: { expires_on: string | null }) => Boolean(b.expires_on && b.expires_on <= today())
 
 export function BatchList() {
   const [status, setStatus] = useState<BatchStatus | 'all'>('all')
@@ -94,9 +94,27 @@ export function BatchDetail({ id }: { id: number }) {
             </Form>
           </More>
         )}
+        {can('quality') && <Buyers batchId={id} stopped={b.status === 'stopped'} />}
         {can('sourcing', 'quality') && <><h2>Checks</h2><Show from={checks} empty="No checks yet.">{(all) => <Checks of={all} />}</Show></>}
       </>
     )}</Show>
+  )
+}
+
+function Buyers({ batchId, stopped }: { batchId: number; stopped: boolean }) {
+  const list = useData(() => admin.buyers(batchId), [batchId, stopped])
+  return (
+    <>
+      <h2>Who bought it</h2>
+      {stopped && <p className="box">Call everyone whose parcel has left. Do not send the others: choose another batch on the order.</p>}
+      <Show from={list} empty="Nobody has bought from this batch.">{(all) => (
+        <ul className="list">{all.map((buyer) => (
+          <li key={`${buyer.order_id} ${buyer.product}`}><strong>{buyer.order_no}</strong> <Status of={buyer.order_status} />
+            <p>{buyer.name ?? 'Account closed'}{buyer.phone && <>, <a href={`tel:${buyer.phone}`}>{buyer.phone}</a></>}{buyer.email && <>, <a href={`mailto:${buyer.email}`}>{buyer.email}</a></>}</p>
+            <p>{buyer.product} × {buyer.packs}, ordered {showDate(buyer.ordered_at)}</p></li>
+        ))}</ul>
+      )}</Show>
+    </>
   )
 }
 
@@ -117,6 +135,7 @@ function Packs({ batch: b, stock, onDone }: { batch: Batch; stock: ReturnType<ty
         const sizes = p.pack_sizes.filter((size) => size.active).sort((a, z) => a.net_weight_g - z.net_weight_g)
         const pick = <Choice label="Pack size" name="size" options={Object.fromEntries(sizes.map((size) => [size.id, size.label]))} value={sizes.length === 1 ? String(sizes[0]?.id) : undefined} />
         const packed = stock.data?.filter((s) => s.available > 0)
+        const returned = stock.data?.filter((s) => s.awaiting_check > 0)
         const pickPacked = <Choice label="Pack size" name="size" options={Object.fromEntries((packed ?? []).map((s) => [s.pack_size_id, `${s.pack_sizes?.label} (${s.available})`]))} />
         const move = (kind: string) => async (v: Record<string, string>, requestId: string) => {
           await admin.move({ batch_id: b.id, pack_size_id: Number(v.size), kind, packs: Number(v.packs), reason: v.reason?.trim() || null }, requestId)
@@ -129,6 +148,16 @@ function Packs({ batch: b, stock, onDone }: { batch: Batch; stock: ReturnType<ty
                 <Form name={`pack-${b.id}`} button="Save packs" done="Saved" save={move('packed')}>{pick}<Count label="How many packs?" name="packs" required /></Form>
               </More>
             ) : <p className="box">Add a pack size to this product first.</p>)}
+            {can('quality') && returned && returned.length > 0 && (
+              <More title="Check packs that came back" open>
+                <Form button="Save the check" done="Saved" save={(v, requestId) => move(v.result ?? '')(v, requestId)}>
+                  <Choice label="Pack size" name="size" options={Object.fromEntries(returned.map((s) => [s.pack_size_id, `${s.pack_sizes?.label} (${s.awaiting_check})`]))} />
+                  <Count label="How many packs?" name="packs" required />
+                  <Choice label="What did you find?" name="result" options={{ ...(ready && { return_passed: 'Sealed and undamaged. Sell it again' }), return_failed: 'Not good. Throw it away' }} />
+                  <Field label="What did you see?" name="reason" required maxLength={500} />
+                </Form>
+              </More>
+            )}
             {can('packing', 'quality') && packed && packed.length > 0 && (
               <More title="Throw away packs">
                 <Form button="Record as thrown away" done="Saved" save={move('wasted')}>

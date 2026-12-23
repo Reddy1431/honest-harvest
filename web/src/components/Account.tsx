@@ -3,6 +3,7 @@ import { read } from '../lib/admin.ts'
 import { clearCart } from '../lib/cart.ts'
 import { explain } from '../lib/errors.ts'
 import { orderPage } from '../lib/order.ts'
+import { ask } from '../lib/pay.ts'
 import { db } from '../lib/supabase.ts'
 import { showDate, showRupees } from '../lib/units.ts'
 import Addresses from './Addresses.tsx'
@@ -72,6 +73,11 @@ export default function Account() {
           <Addresses />
           <h2>More</h2>
           <p><a href="/wishlist">Saved food</a></p>
+          <details><summary>Close my account</summary>
+            <Form button="Close my account now" save={async () => { await ask('/api/close-account', {}); await signOut() }}>
+              <p>We erase your name, phone number, email, addresses, cart and saved food. This cannot be undone. Past orders and invoices stay, because the law asks us to keep them.</p>
+            </Form>
+          </details>
         </>
       )}
       <button type="button" className="plain" onClick={() => void signOut()}>Sign out</button>

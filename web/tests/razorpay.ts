@@ -9,13 +9,13 @@ export const sign = (secret: string, message: string) => createHmac('sha256', se
 
 export async function fakeRazorpay(port = 0) {
   const orders: { id: string; amount: number; receipt: string }[] = [], payments: Payment[] = []
-  const emails: { to: string[]; subject: string; key: string }[] = []
-  const state = { down: false, emailDown: false }
+  const emails: { to: string[]; subject: string; text: string; key: string }[] = [], refunds: { id: string; payment: string; amount: number; key: string; notes: object }[] = []
+  const state = { down: false, emailDown: false, refund: 'processed' as 'processed' | 'pending' | 'refused' | 'lost answer' }
   const server = createServer(async (request, response) => {
     let body = ''
     for await (const part of request) body += part
     const send = (status: number, data: object) => void response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(data))
-    const [, first, id] = request.url!.split('/')
+    const [, first, id, action] = request.url!.split('/')
     if (first === 'emails') {
       if (state.emailDown) return send(500, {})
       const key = String(request.headers['idempotency-key'])
@@ -29,13 +29,20 @@ export async function fakeRazorpay(port = 0) {
       orders.push(order)
       return send(200, order)
     }
+    if (first === 'payments' && action === 'refund') {
+      const key = String(request.headers['x-refund-idempotency']), { amount, notes } = JSON.parse(body)
+      if (state.refund === 'refused') return send(400, { error: { code: 'BAD_REQUEST_ERROR', description: 'Your account does not have enough balance' } })
+      let made = refunds.find((refund) => refund.key === key) // the same key never sends the money again
+      if (!made) refunds.push(made = { id: `rfnd_${randomUUID().slice(0, 14)}`, payment: id!, amount, key, notes })
+      return state.refund === 'lost answer' ? void response.destroy() : send(200, { id: made.id, status: state.refund })
+    }
     if (first === 'orders') return send(200, { items: payments.filter((payment) => payment.order_id === id) })
     return send(404, {})
   })
   await new Promise<void>((ready) => server.listen(port, '127.0.0.1', ready))
   const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   return {
-    orders, payments, emails, state,
+    orders, payments, emails, refunds, state,
     keys: { RAZORPAY_KEY_ID: 'rzp_test_1', RAZORPAY_KEY_SECRET: secrets.key, RAZORPAY_WEBHOOK_SECRET: secrets.webhook, RESEND_API_KEY: 'test', EMAIL_FROM: 'Test <test@example.test>', RAZORPAY_API: address, RESEND_API: address },
     // What happens when the customer finishes in the payment window.
     pay(orderId: string, status: Payment['status'] = 'captured', amount = orders.find((order) => order.id === orderId)!.amount) {

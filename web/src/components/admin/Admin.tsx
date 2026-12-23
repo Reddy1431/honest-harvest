@@ -7,20 +7,27 @@ import { forgetDrafts } from '../form.tsx'
 import { BatchDetail, BatchList, Receive, StockList } from './Batches.tsx'
 import { Coupons } from './Coupons.tsx'
 import { Home } from './Home.tsx'
+import { OrderDetail, OrderList } from './Orders.tsx'
 import { admin, go, type Me, MeContext, Title, useRoute } from './parts.tsx'
+import { Problems, Refunds } from './Problems.tsx'
 import { ProductDetail, ProductForm, ProductList } from './Products.tsx'
 import { Buy, PurchaseDetail, PurchaseList } from './Purchases.tsx'
+import { Reports } from './Reports.tsx'
 import { Settings, Staff } from './Staff.tsx'
 import { SupplierDetail, SupplierForm, SupplierList } from './Suppliers.tsx'
 import { AddAuthenticator, EnterCode } from './TwoStep.tsx'
 
 type Screen = { title: string; roles: Role[]; show: (id: number) => ReactNode; one?: (id: number) => ReactNode; add?: () => ReactNode; addRoles?: Role[] }
 const screens: Record<string, Screen> = {
+  orders: { title: 'Orders', roles: ['packing'], show: () => <OrderList />, one: (id) => <OrderDetail key={id} id={id} /> },
+  problems: { title: 'Problems', roles: ['quality'], show: () => <Problems /> },
+  refunds: { title: 'Refunds', roles: [], show: () => <Refunds /> },
   suppliers: { title: 'Suppliers', roles: ['sourcing', 'quality'], show: () => <SupplierList />, one: (id) => <SupplierDetail id={id} />, add: () => <SupplierForm />, addRoles: ['sourcing'] },
   buying: { title: 'Buying', roles: ['sourcing', 'quality'], show: () => <PurchaseList />, one: (id) => <PurchaseDetail id={id} />, add: () => <Buy />, addRoles: ['sourcing'] },
   batches: { title: 'Batches', roles: ['sourcing', 'quality', 'packing'], show: () => <BatchList />, one: (id) => <BatchDetail id={id} /> },
   stock: { title: 'Stock', roles: ['sourcing', 'quality', 'packing'], show: () => <StockList /> },
   products: { title: 'Products', roles: ['sourcing', 'quality', 'packing'], show: () => <ProductList />, one: (id) => <ProductDetail id={id} />, add: () => <ProductForm />, addRoles: [] },
+  reports: { title: 'Reports', roles: [], show: () => <Reports /> },
   coupons: { title: 'Coupons', roles: [], show: () => <Coupons /> },
   staff: { title: 'Staff', roles: [], show: () => <Staff /> },
   settings: { title: 'Settings', roles: [], show: () => <Settings /> },

@@ -43,7 +43,36 @@ export type Product = {
 export type CategoryRule = { id: number; name: string; we_buy: string; we_reject: string; rule_settled: boolean }
 export type Settings = ShopDetails & {
   expiry_alert_days: number; delivery_paise_per_kg: number | null; cod_max_paise: number | null; deliver_to: string[]; delivery_days: number
-  extra_days_made_to_order: number
+  extra_days_made_to_order: number; pickup_name: string; pickup_pincode: string | null
+}
+export type OrderStatus = 'awaiting_payment' | 'confirmed' | 'shipped' | 'delivered' | 'expired' | 'cancelled'
+export type PackedParcel = {
+  id: number; status: 'preparing' | 'dispatched' | 'delivered' | 'refused' | 'returned' | 'lost' | 'cancelled'; courier: string | null; tracking_no: string | null
+  packed_weight_g: number | null; return_reason: string | null; courier_order_id: number | null; last_update: string | null; last_update_at: string | null
+}
+export type ItemToPack = {
+  id: number; product_name: string; pack_label: string; quantity: number; shipment_id: number | null; pack_sizes: { packed_weight_g: number } | null
+  order_item_batches: { packs: number; batches: { id: number; batch_no: string; expires_on: string | null; location: string | null; status: BatchStatus } | null }[]
+}
+export type Order = {
+  id: number; order_no: string; status: OrderStatus; payment_method: string; created_at: string; expected_on: string | null; total_paise: number; invoice_no: string | null; customer_id: number
+  ship_name: string; ship_phone: string; ship_line1: string; ship_line2: string | null; ship_city: string; ship_state: string; ship_pincode: string
+  customers: { email: string | null; cod_blocked: boolean } | null; order_items: ItemToPack[]; shipments: PackedParcel[]
+}
+type OrderOf = { id: number; order_no: string; ship_name: string; ship_phone: string }
+export type Problem = {
+  id: number; problem: string; message: string; photos: string[]; status: 'open' | 'approved' | 'declined'; decision_reason: string | null; created_at: string
+  order_items: { product_name: string; pack_label: string; quantity: number; orders: OrderOf | null } | null; batches: { id: number; batch_no: string; status: BatchStatus } | null
+}
+export type Refund = {
+  id: number; amount_paise: number; reason: string; status: 'requested' | 'approved' | 'sent' | 'failed' | 'declined'; reference: string | null; paid_by_method: string | null
+  note: string | null; created_at: string; sent_at: string | null; payments: { method: string; razorpay_payment_id: string | null; orders: OrderOf | null } | null
+}
+export type Buyer = { order_id: number; order_no: string; name: string | null; phone: string | null; email: string | null; product: string; packs: number; order_status: OrderStatus; ordered_at: string }
+export type Report = {
+  orders: number; food_paise: number; delivery_paise: number; total_paise: number; cancelled: number; refunds_paise: number; courier_paise: number; customers: number; repeat_customers: number
+  by_day: { day: string; orders: number; total_paise: number }[]; waste: { name: string; grams: number; cost_paise: number }[]
+  products: { name: string; packs: number; income_paise: number; cost_paise: number | null; refunds_paise: number; profit_paise: number | null }[]
 }
 export type Coupon = {
   id: number; code: string; percent_off: number | null; amount_off_paise: number | null; max_discount_paise: number | null; min_order_paise: number
@@ -61,6 +90,10 @@ export async function read<T>(query: PromiseLike<{ data: unknown; error: unknown
 
 const purchaseFields = '*, suppliers(name, village, mandal), products(name), batches(id, batch_no, status)'
 const checkFields = 'id, kind, result, reason, lab_name, lab_report, decided_by, created_at, batch_id, products(name), suppliers(name)'
+const orderFields = `id, order_no, status, payment_method, created_at, expected_on, total_paise, invoice_no, customer_id, ship_name, ship_phone, ship_line1, ship_line2, ship_city, ship_state, ship_pincode,
+  customers(email, cod_blocked), order_items(id, product_name, pack_label, quantity, shipment_id, pack_sizes(packed_weight_g), order_item_batches(packs, batches(id, batch_no, expires_on, location, status))),
+  shipments(id, status, courier, tracking_no, packed_weight_g, return_reason, courier_order_id, last_update, last_update_at)`.replace(/\s+/g, '')
+const orderOf = 'orders(id, order_no, ship_name, ship_phone)'
 const stockFields = '*, pack_sizes(label, products(id, name)), batches(batch_no, expires_on, status)'
 
 // Lists load a small copy of each photo. src/lib/shop.ts builds the same name.
@@ -129,6 +162,23 @@ export const adminFor = (db: SupabaseClient) => {
     addCoupon: async (values: object) => { await read(db.from('coupons').insert(values).select('id').single()) },
     changeCoupon: (id: number, values: object) => change('coupons', id, values),
 
+    orders: (status: OrderStatus) => read<Order[]>(db.from('orders').select(orderFields).eq('status', status).order('id', { ascending: status === 'confirmed' }).limit(100)),
+    findOrders: (words: string) => {
+      const part = `*${words.replace(/[^\p{L}\p{N} -]/gu, '')}*`
+      return read<Order[]>(db.from('orders').select(orderFields).or(['order_no', 'ship_name', 'ship_phone'].map((field) => `${field}.ilike.${part}`).join()).order('id', { ascending: false }).limit(30))
+    },
+    order: (id: number) => read<Order>(db.from('orders').select(orderFields).eq('id', id).single()),
+    chooseBatches: async (itemId: number) => { await read(db.rpc('choose_batches', { p_item_id: itemId })) },
+    startParcel: (values: object, requestId: string) => read<number>(db.rpc('start_parcel', { ...values, p_request_id: requestId })),
+    changeParcel: (id: number, values: object) => change('shipments', id, values),
+    blockCod: async (customerId: number, blocked: boolean) => { await read(db.rpc('block_cod', { p_customer_id: customerId, p_blocked: blocked })) },
+    problems: () => read<Problem[]>(db.from('complaints').select(`*, order_items(product_name, pack_label, quantity, ${orderOf}), batches(id, batch_no, status)`).order('id', { ascending: false }).limit(100)),
+    decideProblem: (id: number, values: object) => change('complaints', id, values),
+    refunds: () => read<Refund[]>(db.from('refunds').select(`*, payments(method, razorpay_payment_id, ${orderOf})`).order('id', { ascending: false }).limit(100)),
+    changeRefund: (id: number, values: object) => change('refunds', id, values),
+    buyers: (batchId: number) => read<Buyer[]>(db.rpc('batch_customers', { p_batch_id: batchId })),
+    report: (from: string, to: string) => read<Report>(db.rpc('report', { p_from: from, p_to: to })),
+
     lowStock: () => read<LowStock[]>(db.from('low_stock').select('*').order('product_name')),
     nearExpiry: () => read<NearExpiry[]>(db.from('near_expiry').select('*').order('expires_on')),
 
@@ -141,8 +191,8 @@ export const adminFor = (db: SupabaseClient) => {
       await save(path, file)
       return path
     },
-    documentLinks: async (paths: string[]) => paths.length
-      ? (await read<{ signedUrl: string }[]>(db.storage.from('documents').createSignedUrls(paths, 3600))).map((file) => file.signedUrl)
+    documentLinks: async (paths: string[], bucket: 'documents' | 'problems' = 'documents') => paths.length
+      ? (await read<{ signedUrl: string }[]>(db.storage.from(bucket).createSignedUrls(paths, 3600))).map((file) => file.signedUrl)
       : [],
     photoUrl: (path: string) => db.storage.from('photos').getPublicUrl(path).data.publicUrl,
     removePhoto: async (path: string) => { await read(db.storage.from('photos').remove([path, smallPhoto(path)])) },

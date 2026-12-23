@@ -68,6 +68,13 @@ select throws_ok($$select public.begin_refund(1)$$, '42501', null, 'a customer c
 select is_empty($$select * from public.batch_customers(tests.id('A'))$$, 'a customer cannot see who bought a batch');
 select tests.sign_out();
 
+select tests.sign_in('packing');
+select isnt((select public.my_order(order_no) from public.orders where id = tests.id('one')), null, 'packing can print the invoice');
+select tests.sign_out();
+select tests.sign_in('quality');
+select is((select public.my_order(order_no) from public.orders where id = tests.id('one')), null, 'quality does not need it');
+select tests.sign_out();
+
 -- Courier messages
 update public.shipments set courier = 'Test courier', tracking_no = 'AWB-one', rate_paise = 6000 where order_id = tests.id('one');
 select is(tests.scan('one', 999, 'New status'), 'noted', 'an unknown status changes nothing');

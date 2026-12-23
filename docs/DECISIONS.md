@@ -43,3 +43,13 @@ One line each, newest last. The full database design is in [DATABASE.md](DATABAS
 - 2026-12-23: Secret keys are typed into Cloudflare as secrets and are not listed in `cloudflare.config.ts`, because a listed key that is missing stops every publish. This replaces the earlier note about `bindings.secret()`.
 - 2026-12-23: On an invoice, the discount and the delivery fee are shared between the items by value, and GST is taken out of the price. The tax adviser must confirm this.
 - 2026-12-23: The order email is sent once per order. If sending fails twice, the order is still safe and visible in the customer's account.
+- 2026-12-23: The order follows its parcels. Courier messages change the parcel, and the database works out the order status from that.
+- 2026-12-23: Shiprocket's messages have no signature, so our server checks a secret token. A wrong token changes nothing.
+- 2026-12-23: The courier collects the full amount the customer pays, so we send that amount as the parcel's value. One real order must prove this before launch.
+- 2026-12-23: A cash on delivery order goes in one parcel. Paid orders can be split.
+- 2026-12-23: A parcel can also be sent by hand with a courier name and number, so the shop keeps working when Shiprocket does not.
+- 2026-12-23: Customers can cancel until the courier takes the parcel. The full amount goes back.
+- 2026-12-23: Money goes back only when the owner taps "Send refund". The database works out the amount.
+- 2026-12-23: Two refused cash on delivery parcels switch off cash on delivery for that customer.
+- 2026-12-23: Closing an account erases the login, name, phone, email, addresses, cart and saved food. Past orders and invoices keep the name and address printed on them, because tax and food safety rules need the records.
+- 2026-12-23: Reports are worked out when the owner opens them. There is no analytics service.

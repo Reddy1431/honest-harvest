@@ -91,3 +91,10 @@ textarea { resize: vertical; }
 .empty { color: var(--soft); }
 .or { text-align: center; color: var(--soft); margin: var(--space) 0; }
 @media (prefers-reduced-motion: no-preference) { button, .button, .choices span { transition: background-color 0.15s; } }
+
+/* A part that stays closed until it is needed */
+details { background: var(--paper); border: 1px solid var(--line); border-radius: var(--round); margin-bottom: 0.75rem; padding-inline: var(--space); }
+summary { min-height: 3rem; padding-block: 0.75rem; font-weight: 600; color: var(--green); cursor: pointer; }
+details[open] { padding-bottom: 0.75rem; }
+:is(button, .button, .row) + details, details + :is(button, .button), button + p { margin-top: 0.75rem; }
+.upload { display: block; }

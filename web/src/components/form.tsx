@@ -47,6 +47,7 @@ export function Form({ name, button, save, done, onChange, children }: FormProps
   const changed = (event: SyntheticEvent<HTMLFormElement>) => {
     const values = valuesOf(event.currentTarget)
     setMessage('')
+    setProblem('')
     onChange?.(values)
     if (name) localStorage.setItem(draftKey(name), JSON.stringify({ ...draft.current, values }))
   }
@@ -146,6 +147,6 @@ export function Choice({ label, name, options, value, required = true }: { label
   )
 }
 
-export const Tick = ({ label, ...input }: { label: string } & ComponentProps<'input'>) => (
+export const Tick = ({ label, ...input }: { label: ReactNode } & Omit<ComponentProps<'input'>, 'label'>) => (
   <label className="tick"><input type="checkbox" value="yes" {...input} /><span>{label}</span></label>
 )

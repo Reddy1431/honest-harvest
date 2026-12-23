@@ -58,7 +58,7 @@ export function Settings() {
             <Form button="Save order rules" done="Saved" save={async (v) => {
               await admin.changeSettings({
                 delivery_paise_per_kg: toPaise(v.perKg ?? ''), cod_max_paise: toPaise(v.cod ?? ''), delivery_days: Number(v.days), extra_days_made_to_order: Number(v.extra),
-                complaint_days: Number(v.complaint) || null, deliver_to: v.areas?.split(',').map((start) => start.trim()).filter(Boolean),
+                complaint_days: Number(v.complaint) || null, pickup_pincode: v.pickup || null, pickup_name: v.pickupName?.trim(), deliver_to: v.areas?.split(',').map((start) => start.trim()).filter(Boolean),
               })
             }}>
               <Rupees label="Delivery price for each kilo" name="perKg" required hint="Counted for every started half kilo of packed weight." defaultValue={s.delivery_paise_per_kg === null ? '' : fromPaise(s.delivery_paise_per_kg)} />
@@ -67,6 +67,8 @@ export function Settings() {
               <Count label="Days until delivery" name="days" required defaultValue={s.delivery_days} />
               <Count label="Extra days for food made to order" name="extra" required defaultValue={s.extra_days_made_to_order} />
               <Count label="Days to report a problem after delivery" name="complaint" defaultValue={s.complaint_days ?? ''} />
+              <Field label="Pincode of our packing centre" name="pickup" inputMode="numeric" pattern="[1-9][0-9]{5}" help="Enter the 6 digits" hint="Needed to compare couriers." defaultValue={s.pickup_pincode ?? ''} />
+              <Field label="Name of our pickup address in Shiprocket" name="pickupName" required maxLength={36} defaultValue={s.pickup_name} />
             </Form>
             <h2>Shop details</h2>
             <p>Customers see these on the contact page, in emails and on invoices.</p>

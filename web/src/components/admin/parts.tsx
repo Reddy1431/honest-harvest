@@ -1,6 +1,6 @@
 // Small pieces shared by the admin screens.
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { type Admin, adminFor, type BatchStatus, type Check, type Role } from '../../lib/admin.ts'
+import { type Admin, adminFor, type BatchStatus, type Check, type OrderStatus, type PackedParcel, type Problem, type Refund, type Role } from '../../lib/admin.ts'
 import { explain } from '../../lib/errors.ts'
 import { shrink } from '../../lib/photo.ts'
 import { db } from '../../lib/supabase.ts'
@@ -65,9 +65,12 @@ export function Title({ children, back }: { children: string; back?: string }) {
 const statusText: Record<string, [string, string]> = {
   waiting: ['…', 'Waiting for check'], passed: ['✓', 'Passed'], failed: ['✕', 'Failed'], stopped: ['!', 'Stopped'],
   agreed: ['…', 'On the way'], received: ['✓', 'Arrived'], cancelled: ['✕', 'Cancelled'],
+  awaiting_payment: ['…', 'Not paid yet'], confirmed: ['…', 'To pack'], shipped: ['✓', 'On the way'], delivered: ['✓', 'Delivered'], expired: ['✕', 'Closed, not paid'],
+  preparing: ['…', 'Packed, not sent'], dispatched: ['✓', 'On the way'], refused: ['!', 'Refused, coming back'], returned: ['✕', 'Came back'], lost: ['✕', 'Lost'],
+  open: ['…', 'To decide'], approved: ['✓', 'Approved'], declined: ['✕', 'Declined'], requested: ['…', 'To send'], sending: ['…', 'Being sent'], sent: ['✓', 'Sent'],
   draft: ['…', 'Not on sale yet'], live: ['✓', 'On sale'], hidden: ['✕', 'Hidden'],
 }
-export const Status = ({ of }: { of: BatchStatus | 'agreed' | 'received' | 'cancelled' | 'draft' | 'live' | 'hidden' }) => {
+export const Status = ({ of }: { of: BatchStatus | OrderStatus | PackedParcel['status'] | Problem['status'] | Refund['status'] | 'agreed' | 'received' | 'draft' | 'live' | 'hidden' | 'sending' }) => {
   const [mark, text] = statusText[of] ?? ['', of]
   return <span className={`status ${of}`}><span aria-hidden="true">{mark} </span>{text}</span>
 }

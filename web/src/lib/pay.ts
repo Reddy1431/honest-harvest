@@ -7,7 +7,7 @@ export type OrderAnswer = { order_no: string; status: string; pay?: Pay }
 type Paid = { razorpay_payment_id: string; razorpay_signature: string }
 declare global { interface Window { Razorpay?: new (options: object) => { open: () => void } } }
 
-export async function ask(path: '/api/checkout' | '/api/payment', body: object): Promise<OrderAnswer> {
+export async function ask<T = OrderAnswer>(path: string, body: object): Promise<T> {
   const { data: { session } } = await db.auth.getSession()
   const answer = await fetch(path, { method: 'POST', headers: { authorization: `Bearer ${session?.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) })
   const data = await answer.json().catch(() => ({ code: 'P0001', message: 'Something went wrong. Try again in a minute' }))

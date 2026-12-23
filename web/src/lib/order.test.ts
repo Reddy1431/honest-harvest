@@ -5,7 +5,7 @@ import { type OrderDetails, type OrderItem, orderEmail, taxLines } from './order
 import { isSigned } from './server.ts'
 
 const item = (line_paise: number, gst_percent: number): OrderItem => ({
-  id: 1, pack: 1, name: 'Oil', slug: 'oil', label: '1 L', quantity: 1, hsn_code: '1508', gst_percent, unit_price_paise: line_paise, line_paise, made_to_order: false, batches: [],
+  id: 1, pack: 1, name: 'Oil', slug: 'oil', label: '1 L', quantity: 1, hsn_code: '1508', gst_percent, unit_price_paise: line_paise, line_paise, made_to_order: false, batches: [], parcel: null, complaint: null,
 })
 const sum = (numbers: number[]) => numbers.reduce((total, number) => total + number, 0)
 
@@ -35,7 +35,7 @@ test('the lines of an invoice always add up to the total that was paid', () => {
 const order: OrderDetails = {
   id: 7, order_no: 'HH-1007', status: 'confirmed', payment_method: 'cod', hold_expires_at: '', created_at: '', expected_on: '2027-01-05',
   ship_name: '<b>Sita</b>', ship_phone: '9000000000', ship_line1: '1 Test Street', ship_line2: null, ship_city: 'Guntur', ship_state: 'Andhra Pradesh', ship_pincode: '522001',
-  items_paise: 20000, discount_paise: 2000, delivery_paise: 9000, total_paise: 27000, coupon: 'TEN', invoice_no: 'HH/26-27/00001', invoiced_on: '2026-12-24',
+  items_paise: 20000, discount_paise: 2000, delivery_paise: 9000, total_paise: 27000, coupon: 'TEN', invoice_no: 'HH/26-27/00001', invoiced_on: '2026-12-24', parcels: [], refunds: [],
   items: [item(20000, 5)], payment: null,
 }
 test('the order email shows the amounts, and what a customer typed cannot change the page', () => {

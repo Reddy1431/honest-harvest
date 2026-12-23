@@ -1,11 +1,11 @@
-// Everything that needs a secret key: placing orders, Razorpay and the order email. The files in src/pages/api only pass requests on.
+// Everything that needs a secret key for placing and paying orders. src/lib/fulfilment.ts has what happens after that. src/pages/api only passes requests on.
 // A missing key switches off only the part that needs it.
 import { orderEmail, type OrderDetails } from './order.ts'
 
 export type Keys = {
   SUPABASE_SECRET_KEY?: string; RAZORPAY_KEY_ID?: string; RAZORPAY_KEY_SECRET?: string; RAZORPAY_WEBHOOK_SECRET?: string
-  RESEND_API_KEY?: string; EMAIL_FROM?: string
-  RAZORPAY_API?: string; RESEND_API?: string // only tests set these two
+  RESEND_API_KEY?: string; EMAIL_FROM?: string; SHIPROCKET_EMAIL?: string; SHIPROCKET_PASSWORD?: string; COURIER_WEBHOOK_TOKEN?: string
+  RAZORPAY_API?: string; RESEND_API?: string; SHIPROCKET_API?: string // only tests set these
 }
 export type Settings = Keys & { SUPABASE_URL: string; SUPABASE_PUBLISHABLE_KEY: string }
 export type Later = (work: Promise<unknown>) => void // finishes after the answer is sent
@@ -16,8 +16,8 @@ type PlacedOrder = {
 }
 type RazorpayPayment = { id: string; status: 'created' | 'authorized' | 'captured' | 'refunded' | 'failed'; amount: number }
 
-// A refusal that the customer may read. Anything else is logged and answered with a general sentence.
-class Refused extends Error {
+// A refusal that the person may read. Anything else is logged and answered with a general sentence.
+export class Refused extends Error {
   status: number
   constructor(message: string, status: number) { super(message); this.status = status }
 }
@@ -31,24 +31,30 @@ export async function answer(work: () => Promise<object>): Promise<Response> {
     return reply({ code: 'P0001', message: 'Something went wrong. Try again in a minute' }, 500)
   }
 }
-const bodyOf = async (request: Request) => (await request.json().catch(() => { throw new Refused('The request was empty', 400) })) as Record<string, unknown>
+export const bodyOf = async (request: Request) => (await request.json().catch(() => { throw new Refused('The request was empty', 400) })) as Record<string, unknown>
 
 // Supabase ---------------------------------------------------------------------
 
-async function supabase<T>(s: Settings, path: string, init: RequestInit = {}): Promise<T> {
+// With "login" the database sees that person, so their role is checked there. Without it our server asks with its own key.
+export async function supabase<T>(s: Settings, path: string, method = 'GET', body?: object, login?: string): Promise<T> {
   if (!s.SUPABASE_SECRET_KEY) throw new Refused('We are not taking orders yet', 503)
-  const result = await fetch(s.SUPABASE_URL + path, { ...init, headers: { apikey: s.SUPABASE_SECRET_KEY, 'content-type': 'application/json' } })
+  const who = login === undefined ? { apikey: s.SUPABASE_SECRET_KEY } : { apikey: s.SUPABASE_PUBLISHABLE_KEY, authorization: login }
+  const result = await fetch(s.SUPABASE_URL + path, {
+    method, headers: { ...who, 'content-type': 'application/json', prefer: 'return=representation' }, ...(body && { body: JSON.stringify(body) }),
+  })
   const text = await result.text()
   const data = text ? JSON.parse(text) : null
   if (result.ok) return data
   if (['P0001', 'PT409'].includes(data?.code)) throw new Refused(data.message, 409) // written by our own database rules
   if (/^22/.test(data?.code)) throw new Refused('Something in this request is not right. Open the cart and try again', 400)
+  if (data?.code === '42501') throw new Refused('Your role does not allow this', 403)
+  if (login !== undefined && result.status === 401) throw new Refused('You have been signed out. Sign in again', 401)
   throw new Error(`Supabase ${result.status} ${data?.code ?? ''} ${data?.message ?? ''}`)
 }
-const call = <T>(s: Settings, name: string, values: object) => supabase<T>(s, `/rest/v1/rpc/${name}`, { method: 'POST', body: JSON.stringify(values) })
+export const call = <T>(s: Settings, name: string, values: object, login?: string) => supabase<T>(s, `/rest/v1/rpc/${name}`, 'POST', values, login)
 
 // Asks Supabase who is signed in. The browser's own word is never used.
-async function userOf(s: Settings, request: Request): Promise<string> {
+export async function userOf(s: Settings, request: Request): Promise<string> {
   const authorization = request.headers.get('authorization')
   const result = authorization && await fetch(`${s.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: s.SUPABASE_PUBLISHABLE_KEY, authorization } })
   const user = result && result.ok && (await result.json() as { id?: string })
@@ -58,15 +64,17 @@ async function userOf(s: Settings, request: Request): Promise<string> {
 
 // Razorpay ---------------------------------------------------------------------
 
-async function razorpay<T>(s: Settings, path: string, body?: object): Promise<T> {
+export async function razorpay<T>(s: Settings, path: string, body?: object, headers = {}): Promise<T> {
   const result = await fetch(`${s.RAZORPAY_API ?? 'https://api.razorpay.com/v1'}${path}`, {
     method: body ? 'POST' : 'GET',
-    headers: { authorization: `Basic ${btoa(`${s.RAZORPAY_KEY_ID}:${s.RAZORPAY_KEY_SECRET}`)}`, 'content-type': 'application/json' },
+    headers: { authorization: `Basic ${btoa(`${s.RAZORPAY_KEY_ID}:${s.RAZORPAY_KEY_SECRET}`)}`, 'content-type': 'application/json', ...headers },
     ...(body && { body: JSON.stringify(body) }),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null)
   if (result?.ok) return await result.json()
   console.error(`Razorpay ${path} ${result?.status ?? 'did not answer'}`)
+  const reason = result?.status === 400 && (await result.json().catch(() => null))?.error?.description
+  if (reason) throw new Refused(`Razorpay said: ${reason}`, 422)
   throw new Refused('The payment service did not answer. Try again in a minute', 502)
 }
 
@@ -149,21 +157,27 @@ export async function razorpayMessage(request: Request, s: Settings, later: Late
 
 // Email ------------------------------------------------------------------------
 
+// Tries twice. The key makes sure that a second try does not send a second email.
+export async function sendEmail(s: Settings, to: string, replyTo: string | null | undefined, key: string, email: { subject: string; text: string; html: string }) {
+  const send = () => fetch(`${s.RESEND_API ?? 'https://api.resend.com'}/emails`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${s.RESEND_API_KEY}`, 'content-type': 'application/json', 'idempotency-key': key },
+    body: JSON.stringify({ from: s.EMAIL_FROM, to: [to], ...(replyTo && { reply_to: replyTo }), ...email }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null)
+  const sent = Boolean((await send())?.ok || (await send())?.ok)
+  if (!sent) console.error(`The email ${key} was not sent`)
+  return sent
+}
+
 // The database gives each order's email out once. If sending fails twice, the turn is given back for the next payment message.
 export async function sendOrderEmail(s: Settings, orderId: number, site: string) {
   if (!s.RESEND_API_KEY || !s.EMAIL_FROM) return
   try {
     const order = await call<OrderDetails | null>(s, 'take_order_email', { p_order_id: orderId })
     if (!order?.email) return
-    const send = () => fetch(`${s.RESEND_API ?? 'https://api.resend.com'}/emails`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${s.RESEND_API_KEY}`, 'content-type': 'application/json', 'idempotency-key': `order-confirmation/${orderId}` },
-      body: JSON.stringify({ from: s.EMAIL_FROM, to: [order.email], ...(order.support_email && { reply_to: order.support_email }), ...orderEmail(order, site) }),
-      signal: AbortSignal.timeout(10_000),
-    }).catch(() => null)
-    if ((await send())?.ok || (await send())?.ok) return
-    await supabase(s, `/rest/v1/orders?id=eq.${orderId}`, { method: 'PATCH', body: JSON.stringify({ email_sent_at: null }) })
-    console.error(`The email for order ${order.order_no} was not sent`)
+    if (await sendEmail(s, order.email, order.support_email, `order-confirmation/${orderId}`, orderEmail(order, site))) return
+    await supabase(s, `/rest/v1/orders?id=eq.${orderId}`, 'PATCH', { email_sent_at: null })
   } catch (error) {
     console.error(`Order email ${orderId}: ${error instanceof Error ? error.message : 'failed'}`)
   }

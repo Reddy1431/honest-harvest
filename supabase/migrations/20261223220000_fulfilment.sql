@@ -298,7 +298,7 @@ declare s public.shipments;
 begin
   update public.shipments set email_sent_at = now() where id = p_parcel_id and status = 'dispatched' and email_sent_at is null returning * into s;
   if s.id is null then return null; end if;
-  return (select jsonb_build_object('order_no', o.order_no, 'name', o.ship_name, 'email', c.email, 'courier', s.courier, 'tracking_no', s.tracking_no,
+  return (select jsonb_build_object('order_no', o.order_no, 'name', o.ship_name, 'email', c.email, 'courier', s.courier, 'tracking_no', s.tracking_no, 'can_track', s.courier_order_id is not null,
       'items', (select jsonb_agg(product_name || ', ' || pack_label || ' × ' || quantity order by id) from public.order_items where shipment_id = s.id),
       'cod_paise', case when o.payment_method = 'cod' then o.total_paise end, 'support_email', t.support_email)
     from public.orders o join public.customers c on c.id = o.customer_id cross join public.shop_settings t where o.id = s.order_id);
@@ -539,7 +539,7 @@ language sql stable security definer set search_path = '' as $$
           from public.order_item_batches ib join public.batches b on b.id = ib.batch_id where ib.order_item_id = i.id and o.status not in ('awaiting_payment', 'expired')),
         'complaint', (select jsonb_build_object('status', c.status, 'reason', c.decision_reason) from public.complaints c where c.order_item_id = i.id order by c.id desc limit 1)
       ) order by i.id) from public.order_items i join public.pack_sizes z on z.id = i.pack_size_id join public.products p on p.id = z.product_id where i.order_id = o.id),
-    'parcels', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'status', s.status, 'courier', s.courier, 'tracking_no', s.tracking_no, 'expected_on', s.expected_on,
+    'parcels', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'status', s.status, 'courier', s.courier, 'tracking_no', s.tracking_no, 'can_track', s.courier_order_id is not null, 'expected_on', s.expected_on,
         'last_update', s.last_update, 'last_update_at', s.last_update_at, 'delivered_at', s.delivered_at) order by s.id), '[]')
       from public.shipments s where s.order_id = o.id and s.status not in ('preparing', 'cancelled')),
     'refunds', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'amount_paise', r.amount_paise, 'status', r.status, 'sent_at', r.sent_at) order by r.id), '[]')
@@ -548,6 +548,12 @@ language sql stable security definer set search_path = '' as $$
     'payment', (select jsonb_build_object('method', y.method, 'status', y.status, 'paid_at', y.paid_at) from public.payments y where y.order_id = o.id
       order by y.status = 'paid' desc, y.id desc limit 1))
   from public.orders o where o.id = p_order_id
+$$;
+
+-- Packing prints the invoice for the parcel.
+create or replace function private.my_order(p_order_no text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select private.order_details(id) from public.orders where order_no = p_order_no and (customer_id = private.my_customer_id() or private.has_role('packing'))
 $$;
 
 -- Access -----------------------------------------------------------------------------------------------------

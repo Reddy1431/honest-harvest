@@ -88,6 +88,8 @@ Open Cloudflare > Workers & Pages > `honest-harvest-test` > **Settings** > **Var
 | `RAZORPAY_WEBHOOK_SECRET` | You make it up yourself: a long random password | Orders are confirmed only while the customer's page is open |
 | `RESEND_API_KEY` | Resend > API Keys, permission **Sending access** | No order emails |
 | `EMAIL_FROM` | `Honest Harvest <orders@your-domain>`, after the domain is verified in Resend | No order emails |
+| `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD` | The **API user** you make in Shiprocket (see below), not your own login | No courier booking. Parcels can still be sent by hand |
+| `COURIER_WEBHOOK_TOKEN` | You make it up yourself: a long random password | Orders do not change to "Delivered" by themselves |
 
 Then tell Razorpay where to send its messages: Razorpay in **Test Mode** > Account & Settings > **Webhooks** > Add.
 
@@ -96,5 +98,13 @@ Then tell Razorpay where to send its messages: Razorpay in **Test Mode** > Accou
 - Events: `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`
 
 Use only test keys here. The live shop gets its own keys later.
+
+**Shiprocket.** It has no test mode: every booking is real and costs money from the wallet.
+
+1. Settings > **Pickup Address**: add the place where the courier collects. Remember its short name, for example `Primary`.
+2. In our admin panel > **Staff** > Orders and delivery: type the same name and its pincode.
+3. Settings > API > **Configure** > Create an API User. Use a different email from your own login. Put that email and its password in Cloudflare.
+4. Settings > API > **Webhooks**: the address is the site link followed by `/api/courier-update`. The token is the same value as `COURIER_WEBHOOK_TOKEN`.
+5. Send one real cash on delivery order to yourself. Check that the amount on the label is the same as the total in our order.
 
 To try it, use Razorpay's test cards and test UPI names from https://razorpay.com/docs/payments/payments/test-card-details/. No real money moves.

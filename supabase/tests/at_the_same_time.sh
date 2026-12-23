@@ -50,3 +50,15 @@ place alice 00000000-0000-4000-8000-00000000000b 2 33500 & place bob 00000000-00
 wait
 expect "two customers and the last packs: stock is never below zero" "$(sql -c "select available >= 0 and available + held = 3 and held in (2, 3) from public.pack_stock where batch_id = tests.id('new')")" "t"
 expect "nobody holds more than they ordered" "$(sql -c "select bool_and(held = (select sum(i.quantity) from public.order_items i join public.orders o on o.id = i.order_id where o.request_id is not null and o.status = 'awaiting_payment')) from public.pack_stock where batch_id = tests.id('new')")" "t"
+
+# The 5 paid orders are packed. Each customer cancels at the same moment as the courier takes the parcel: only one of the two can win.
+sql -c "insert into public.shipments (order_id, packed_weight_g, tracking_no) select id, 1200, 'AWB-' || id from public.orders where invoice_no is not null and status = 'confirmed'" \
+    -c "update public.order_items i set shipment_id = s.id from public.shipments s where s.order_id = i.order_id"
+for order in $(sql -c "select order_id from public.shipments"); do
+  sql -c "begin; select public.cancel_my_order(c.user_id, o.order_no) from public.orders o join public.customers c on c.id = o.customer_id where o.id = $order; select pg_sleep(0.1); commit" > /dev/null 2>&1 &
+  sql -c "begin; select public.courier_event('taken $order', 'AWB-$order', 6, 'Picked up', '{}'); select pg_sleep(0.1); commit" > /dev/null 2>&1 &
+done
+wait
+expect "cancel and hand-over at once: each order is either sent, or cancelled with one full refund" \
+  "$(sql -c "select count(*) from (select o.status || ' ' || s.status || ' ' || (select count(*) || ' ' || coalesce(sum(r.amount_paise - o.total_paise), 0) from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = o.id) as ending
+    from public.orders o join public.shipments s on s.order_id = o.id) x where ending in ('shipped dispatched 0 0', 'cancelled cancelled 1 0')")" "5"

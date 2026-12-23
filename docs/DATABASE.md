@@ -179,9 +179,35 @@ Orders, payments and invoice numbers are written only by our server, never direc
 - `my_order`: one order with its items and batches, only for the customer who placed it.
 - `shop_settings` also holds the pincodes we deliver to and the number of days until delivery.
 
+## Added in Phase 5
+
+**Packing and sending**
+
+- `start_parcel` makes a parcel from the items of a confirmed order. A cash on delivery order goes in one parcel, because the cash is collected once.
+- `choose_batches` gives food made to order its batch after the check. It takes the earliest expiry first.
+- `parcel_to_book`: the address, weight and value for the courier. `courier_event`: a message from the courier. Only for our server.
+- An order follows its parcels. Nobody sets "Shipped" or "Delivered" on an order by hand.
+
+**When something goes wrong**
+
+- `cancel_my_order` and `staff_cancel_order` put back the packs and the coupon, cancel the parcel and ask for a refund, all in one step. This works only until the courier takes the parcel.
+- A parcel that comes back: the packs wait for a check and cannot be sold until someone decides. The refund is requested by itself.
+- Two refused cash on delivery parcels switch off cash on delivery for that customer. The owner can switch it on again.
+- A problem can be reported only for an item of the customer's own order that was sent, within the number of days in the settings, and with a photo. Photos are private.
+
+**Refunds**
+
+1. The database works out the amount. It can never be more than was paid.
+2. Only the owner sends the money. Each refund has its own number at Razorpay, so a double tap or a lost connection cannot send it twice.
+3. The refund counts as done only when Razorpay says so. Refunds for cash orders are paid by hand and need a reference.
+
+**Lists for the owner**
+
+- `batch_customers`: everyone who bought from a batch, with phone and email.
+- `report`: sales by day, profit by product, waste and repeat customers. Delivery cost is what the courier charged.
+
 ## Left for later phases
 
-- **Phase 5:** cancelling a paid order, order status from courier updates, the list of customers for a stopped batch.
 - **In the plan but in no phase yet:** reviews, banners, gift boxes and referral rewards.
 
 ## To confirm with a tax adviser

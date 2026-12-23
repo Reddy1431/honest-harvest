@@ -10,7 +10,8 @@ begin
   if exists (select 1 from public.products where slug like 'test-%') then raise exception 'The TEST products are already here'; end if;
 
   -- TEST amounts. The owner decides the real ones.
-  update public.shop_settings set delivery_paise_per_kg = coalesce(delivery_paise_per_kg, 9000), cod_max_paise = coalesce(cod_max_paise, 100000);
+  update public.shop_settings set delivery_paise_per_kg = coalesce(delivery_paise_per_kg, 9000), cod_max_paise = coalesce(cod_max_paise, 100000),
+    complaint_days = coalesce(complaint_days, 3), pickup_pincode = coalesce(pickup_pincode, '522001');
   insert into public.coupons (code, percent_off, max_discount_paise, max_uses_per_customer) values ('TEST10', 10, 10000, 50);
 
   insert into public.suppliers (name, kind, village, mandal, district, state, visited_on, notes, created_by)

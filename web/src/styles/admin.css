@@ -9,7 +9,7 @@
 .tiles .button:first-child:not(.light) { grid-column: 1 / -1; }
 .tiles .button { min-height: 4rem; padding-inline: 0.5rem; }
 
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.625rem; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; }
 .list > li, .card { background: #fff; border: 1px solid var(--line); border-radius: var(--round); padding: 0.875rem var(--space); }
 .list > li:has(> a) { padding: 0; }
 .list > li > a { display: block; padding: 0.875rem var(--space); color: inherit; text-decoration: none; }
@@ -18,6 +18,8 @@
 .list p, .card p { margin: 0.125rem 0 0; font-size: 1rem; }
 .card { margin-bottom: 0.75rem; }
 .card ul { padding-left: 1.25rem; margin: 0.5rem 0 0; }
+.card .list { padding: 0; margin: var(--space) 0 0.75rem; }
+.card dl { margin-top: 0.5rem; padding: 0; border: 0; }
 .links { padding-left: 1.25rem; }
 .links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .photos { list-style: none; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
@@ -29,14 +31,41 @@
 .hidden { background: #e6e6e1; color: #43483f; }
 
 dl { margin: 0 0 var(--space); background: #fff; border: 1px solid var(--line); border-radius: var(--round); padding: 0.25rem var(--space); }
-dl div { display: grid; grid-template-columns: 9rem 1fr; gap: 0.75rem; padding: 0.5rem 0; }
+dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0.75rem; padding: 0.5rem 0; }
 dl div + div { border-top: 1px solid var(--line); }
 dt { color: var(--soft); }
 dd { margin: 0; min-width: 0; }
 .list + details { margin-top: 0.75rem; }
-details { background: var(--paper); border: 1px solid var(--line); border-radius: var(--round); margin-bottom: 0.75rem; padding-inline: var(--space); }
-summary { min-height: 3rem; padding-block: 0.75rem; font-weight: 600; color: var(--green); cursor: pointer; }
-details[open] { padding-bottom: 0.75rem; }
 form details { background: none; margin-bottom: 1.25rem; }
 .total { font-size: 1.25rem; min-height: 1.6em; }
-.upload { display: block; }
+
+/* Packing */
+.checklist { border: 1px solid var(--line); border-radius: var(--round); background: #fff; margin-bottom: 1.25rem; }
+.checklist .tick { margin: 0; padding: 0.75rem var(--space); }
+.checklist .tick + .tick { border-top: 1px solid var(--line); }
+.three { display: grid; gap: 0 0.75rem; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); align-items: end; }
+.card > h2:first-child { margin-top: 0; }
+.card > button { margin-top: 0.5rem; }
+.card form { margin-top: var(--space); }
+.preparing, .confirmed, .refused { background: #fdf0cf; color: #5c3f00; }
+.dispatched, .delivered, .shipped, .sent, .approved { background: #d9ecdc; color: #14432c; }
+.lost, .returned, .declined { background: #f9dedb; color: #7f1a12; }
+@media print {
+  .panel { background: #fff; font-size: 11pt; }
+  .panel :is(.top, nav, .back, .test, button, .field, details, .three) { display: none !important; }
+}
+
+/* Reports */
+.big { font-size: 2rem; font-weight: 700; color: var(--green-dark); margin-bottom: 0.5rem; }
+.chart { margin: 0 0 var(--space); padding: 0.875rem var(--space); background: #fff; border: 1px solid var(--line); border-radius: var(--round); }
+.chart details { margin: 0.75rem 0 0; }
+.bars { display: flex; align-items: flex-end; height: 9rem; margin-top: 0.75rem; border-bottom: 1px solid var(--edge); touch-action: pan-y; }
+.bars span { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.bars i { width: calc(100% - 2px); max-width: 1.5rem; background: #158a52; border-radius: 0.25rem 0.25rem 0 0; }
+.bars .on i { background: var(--green-dark); }
+.ends { display: flex; justify-content: space-between; font-size: 0.9375rem; color: var(--soft); margin: 0.25rem 0 0; }
+.panel .scroll { overflow-x: auto; margin-bottom: var(--space); background: #fff; border: 1px solid var(--line); border-radius: var(--round); }
+.panel table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.panel :is(th, td) { padding: 0.625rem 0.75rem; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.panel :is(th, td):first-child { text-align: left; white-space: normal; min-width: 7.5rem; }
+.panel tr:last-child td { border-bottom: 0; }

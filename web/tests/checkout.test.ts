@@ -2,18 +2,15 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { after, before, test } from 'node:test'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import type { OrderDetails } from '../src/lib/order.ts'
 import { answer, checkout, checkPayment, type Later, type Pay, razorpayMessage, type Settings } from '../src/lib/server.ts'
-import { signIn, sql, url } from './people.ts'
+import { type Customer, customer, newPack, sql, url } from './people.ts'
 import { fakeRazorpay, message, secrets, sign } from './razorpay.ts'
 
-const run = Date.now()
 const shop = await fakeRazorpay()
 const settings: Settings = { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: process.env.PUBLISHABLE_KEY!, SUPABASE_SECRET_KEY: process.env.SECRET_KEY!, ...shop.keys }
 const waiting: Promise<unknown>[] = []
 const later: Later = (work) => { waiting.push(work) }
-type Customer = { db: SupabaseClient; token: string; addressId: number; email: string }
 type Answer = { status: string; order_no: string; pay: Pay; code?: string; message: string; http: number; result: string }
 let ravi: Customer, sita: Customer, packId: number, emptyPackId: number
 
@@ -31,35 +28,12 @@ const see = async (who: Customer, orderNo: string) => (await who.db.rpc('my_orde
 const stock = (pack: number) => sql(`select available || '/' || held from public.pack_stock where pack_size_id = ${pack}`)
 const paidOrders = (who: Customer) => Number(sql(`select count(*) from public.orders o join public.customers c on c.id = o.customer_id where c.email = '${who.email}' and o.status = 'confirmed'`))
 
-const customer = async (name: string): Promise<Customer> => {
-  const email = `${name}-${run}@example.test`
-  const db = await signIn(email)
-  const { data, error } = await db.from('addresses').insert({ name, phone: '9000000000', line1: '1 Test Street', city: 'Guntur', state: 'Andhra Pradesh', pincode: '522001' }).select('id').single()
-  if (error) throw error
-  return { db, email, addressId: data.id, token: (await db.auth.getSession()).data.session!.access_token }
-}
-// A product with stock, made directly in the test database.
-const newPack = (name: string, packs: number) => Number(sql(`do $$
-  declare p bigint; s bigint; u bigint; b bigint; z bigint;
-  begin
-    perform set_config('request.jwt.claims', json_build_object('sub', (select id from auth.users where email = '${sita.email}'))::text, true); -- the person who checks
-    insert into public.products (category_id, name, slug, hsn_code, gst_percent) select id, '${name} ${run}', '${name}-${run}', '1508', 5 from public.categories where sort_order = 1 returning id into p;
-    insert into public.quality_checks (kind, product_id, lab_name, lab_report, result) values ('lab', p, 'Test lab', 'x.pdf', 'passed');
-    update public.products set status = 'live' where id = p;
-    insert into public.pack_sizes (product_id, label, price_paise, mrp_paise, net_weight_g, packed_weight_g) values (p, '500 g', 10000, 12000, 500, 600) returning id into z;
-    insert into public.suppliers (name, kind, mandal, district, state, visited_on) values ('${name} ${run}', 'farmer', 'x', 'x', 'x', current_date) returning id into s;
-    insert into public.purchases (supplier_id, product_id, bought_by, bought_on, quantity_g, price_paise_per_kg) values (s, p, (select id from auth.users where email = '${ravi.email}'), current_date, 50000, 100) returning id into u;
-    insert into public.batches (purchase_id, product_id, received_on, made_on, expires_on, received_g) values (u, p, current_date, current_date - 1, current_date + 90, 50000) returning id into b;
-    insert into public.quality_checks (kind, product_id, batch_id, smell_ok, moisture_ok, dirt_ok, colour_ok, weight_ok, result) values ('batch', p, b, true, true, true, true, true, 'passed');
-    insert into public.stock_movements (batch_id, pack_size_id, kind, packs) values (b, z, 'packed', ${packs});
-  end $$; select max(id) from public.pack_sizes`))
-
 before(async () => {
   sql(`update public.shop_settings set delivery_paise_per_kg = 9000, cod_max_paise = 50000`)
   ravi = await customer('ravi')
   sita = await customer('sita')
-  packId = newPack('Oil', 20)
-  emptyPackId = newPack('Last', 1)
+  packId = newPack('Oil', 20, ravi, sita)
+  emptyPackId = newPack('Last', 1, ravi, sita)
 })
 after(() => shop.stop())
 
