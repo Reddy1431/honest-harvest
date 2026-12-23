@@ -180,7 +180,9 @@ select is(public.confirm_payment('rzp_sweets', 'pay_9', 20000), 'paid', 'made-to
 select tests.new_parcel('sweets');
 select throws_like($$select tests.move_parcel('sweets', 'dispatched')$$, '%passed, unexpired batch%', 'but cannot be sent without a passed batch');
 select tests.new_batch('fresh sweets', 'Sweet', 15, 'passed', 2);
-select public.allocate_made_to_order((select id from public.order_items where order_id = tests.id('sweets')));
+select tests.sign_in('packing');
+select public.choose_batches((select id from public.order_items where order_id = tests.id('sweets')));
+select tests.sign_out();
 select is(tests.stock('fresh sweets'), '0/0/0', 'the new batch goes to the order');
 select lives_ok($$select tests.move_parcel('sweets', 'dispatched')$$, 'and the parcel can be sent');
 
@@ -192,7 +194,7 @@ select throws_ok($$insert into public.webhook_events (source, event_id, payload)
 delete from auth.users where id = tests.person('alice');
 select results_eq($$select name, phone, email from public.customers where id = tests.id('alice')$$, $$values (null::text, null::text, null::text)$$, 'personal details are erased');
 select is_empty($$select * from public.addresses where customer_id = tests.id('alice')$$, 'saved addresses are erased');
-select is(tests.order_status('first'), 'confirmed', 'past orders stay');
+select is(tests.order_status('first'), 'cancelled', 'past orders stay. This one came back');
 
 select * from finish();
 rollback;

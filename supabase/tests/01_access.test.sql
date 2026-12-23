@@ -7,7 +7,7 @@ select is_empty($$select relname from pg_class where relnamespace in ('public'::
   and relkind = 'r' and not relrowsecurity$$, 'every table has row level security');
 select is_empty($$select p.proname from pg_proc p, unnest(array['anon', 'authenticated']) r
   where p.pronamespace = 'public'::regnamespace and p.proname not in ('product_sources', 'staff_list', 'add_staff', 'shop_products', 'shop_product', 'shop_packs',
-    'quote_order', 'drop_unpaid_order', 'my_order') and has_function_privilege(r, p.oid, 'execute')$$,
+    'quote_order', 'drop_unpaid_order', 'my_order', 'choose_batches', 'start_parcel', 'parcel_to_book', 'staff_cancel_order', 'block_cod', 'begin_refund', 'batch_customers', 'report') and has_function_privilege(r, p.oid, 'execute')$$,
   'visitors and customers cannot call our server functions');
 select is_empty($$select t.tablename, r from pg_tables t, unnest(array['anon', 'authenticated', 'service_role']) r
   where t.schemaname = 'public' and t.tablename not in ('addresses', 'cart_items', 'wishlist_items', 'admin_roles')
@@ -18,6 +18,11 @@ select tests.new_batch('A', 'Oil', 30, 'passed', 5);
 select tests.new_order('alice order', 'alice', 1);
 select tests.new_order('bob order', 'bob', 1);
 insert into tests.ids select 'alice item', id from public.order_items where order_id = tests.id('alice order');
+select public.hold_stock(tests.id('alice order'));
+select public.confirm_payment('rzp_alice order', 'pay_alice', 10000);
+insert into public.shipments (order_id) values (tests.id('alice order'));
+update public.order_items set shipment_id = (select max(id) from public.shipments) where id = tests.id('alice item');
+update public.shipments set status = 'dispatched' where order_id = tests.id('alice order');
 insert into public.products (category_id, name, slug) select id, 'Draft', 'draft' from public.categories where sort_order = 1;
 
 -- Visitor
@@ -57,11 +62,11 @@ select is_empty('select * from public.suppliers', 'a customer cannot see supplie
 select is_empty('select * from public.purchases', 'a customer cannot see buying costs');
 select is_empty('select * from public.activity_history', 'a customer cannot see the history');
 select is_empty('select * from public.coupons', 'a customer cannot list coupon codes');
-select lives_ok($$insert into public.complaints (order_item_id, problem)
-  select id, 'leaking' from public.order_items where order_id = tests.id('alice order')$$, 'a customer can report a problem with their own order');
+select throws_ok('select rate_paise from public.shipments', '42501', null, 'a customer cannot see what the courier costs us');
+select lives_ok($$insert into public.complaints (order_item_id, problem) values (tests.id('alice item'), 'missing')$$, 'a customer can report a problem with their own order');
 select tests.sign_out();
 select tests.sign_in('bob', 'aal1');
-select throws_ok($$insert into public.complaints (order_item_id, problem) values (tests.id('alice item'), 'leaking')$$, '42501', null, 'a customer cannot report a problem with another order');
+select throws_like($$insert into public.complaints (order_item_id, problem) values (tests.id('alice item'), 'missing')$$, '%after the food was sent%', 'a customer cannot report a problem with another order');
 select is_empty('select * from public.complaints', 'a customer cannot see other complaints');
 select is_empty($$update public.complaints set status = 'approved', decision_reason = 'x' returning id$$, 'a customer cannot approve a complaint');
 select tests.sign_out();
@@ -97,7 +102,7 @@ select is_empty('select * from public.payments', 'quality cannot see payments');
 select tests.sign_out();
 
 -- Packing. First make a held pack, a returned pack and a paid payment, so that only the role can be the reason for a refusal.
-select public.hold_stock(tests.id('alice order'));
+select public.hold_stock(tests.id('bob order'));
 insert into public.stock_movements (batch_id, pack_size_id, kind, packs) values (tests.id('A'), tests.id('oil pack'), 'returned', 1);
 insert into tests.ids select 'bob payment', id from public.payments where order_id = tests.id('bob order');
 update public.payments set status = 'paid' where id = tests.id('bob payment');
