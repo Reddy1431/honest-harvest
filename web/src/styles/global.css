@@ -10,6 +10,7 @@
 body { margin: 0; background: var(--cream); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
 header { background: var(--green); color: var(--cream); padding: calc(var(--space) * 2) var(--space); border-bottom: 4px solid var(--yellow); }
 header > *, main { max-width: 60rem; margin-inline: auto; }
+header > * { max-width: calc(60rem - 2 * var(--space)); }
 h1, h2, header p { margin-block: 0; }
 main { padding: calc(var(--space) * 1.5) var(--space) calc(var(--space) * 3); }
 ul { list-style: none; padding: 0; display: grid; gap: calc(var(--space) / 2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }

@@ -48,7 +48,7 @@ jobs:
         run: supabase db start
       - name: Rules, roles, payments and stock
         run: supabase test db
+      - name: Supabase security advice
+        run: supabase db advisors --type security --level warn --fail-on warn
       - name: Many customers at the same moment
         run: bash supabase/tests/at_the_same_time.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres
-      - name: Supabase security advice
-        run: supabase db advisors --local --type security --level warn --fail-on warn

@@ -12,3 +12,7 @@ One line each, newest last. The full database design is in [DATABASE.md](DATABAS
 - 2026-12-23: The GitHub repository is public. Commits use GitHub's no-reply address to keep the owner's email private.
 - 2026-12-23: Cloudflare and Supabase each deploy from GitHub by themselves, so no secret keys are stored in GitHub.
 - 2026-12-23: Database tests run on GitHub, because they need Docker and the owner's computer does not have it.
+- 2026-12-23: The website uses Cloudflare's new `cf` tool instead of Wrangler, because the current Astro adapter requires it.
+- 2026-12-23: Astro sessions and Cloudflare image processing are off, so no extra Cloudflare services are created.
+- 2026-12-23: The Supabase address and public key are Cloudflare build variables. They are public values. Real secrets must use `bindings.secret()`.
+- 2026-12-23: TypeScript stays on version 6, because Astro's type checker does not support version 7 yet.
