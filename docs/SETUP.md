@@ -24,18 +24,22 @@ The free plan allows two active projects. Keep the second one for the live shop.
 
 ## Cloudflare (test site)
 
-1. Open **Workers & Pages > Create application > Import a repository**, and choose `honest-harvest`.
-2. Fill in:
+Done on 23 December 2026. The link to the test site is on the project's **Domains** page. It is not written here because it contains part of an email address and this repository is public.
+
+1. Open **Workers & Pages > Create application > Import a repository**. Allow only the `honest-harvest` repository, then choose it.
+2. Cloudflare may create the project straight away with the wrong name and commands. If it does, cancel that first build and correct everything on the project's **Settings** page.
+3. Under **General**, set the name to `honest-harvest-test`. It must match the name in `web/cloudflare.config.ts`.
+4. Under **Builds**, fill in:
 
 | Setting | Value |
 | --- | --- |
-| Project name | `honest-harvest-test` |
 | Production branch | `main` |
 | Root directory | `web` |
 | Build command | `npm run check && npm test && npm run build` |
 | Deploy command | `npm run deploy` |
 
-3. Under **Build variables**, add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Both are in Supabase under **Project Settings > API Keys** and **Data API**. Use the key that starts with `sb_publishable_`, never the one that starts with `sb_secret_`.
+5. Still under **Builds**, find **Variables and secrets**. Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` there, not under the runtime variables at the top of the page. In Supabase, the address is under **Project Settings > Data API** and the key is under **Project Settings > API Keys**. Use the key that starts with `sb_publishable_`, never the one that starts with `sb_secret_`.
+6. Open **Deployments**, open the cancelled build and press **Retry build**. After this, every change to `main` updates the site by itself.
 
 ## Working on this computer
 
