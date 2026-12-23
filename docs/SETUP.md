@@ -39,7 +39,8 @@ Done on 23 December 2026. The link to the test site is on the project's **Domain
 | Deploy command | `npm run deploy` |
 
 5. Still under **Builds**, find **Variables and secrets**. Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` there, not under the runtime variables at the top of the page. In Supabase, the address is under **Project Settings > Data API** and the key is under **Project Settings > API Keys**. Use the key that starts with `sb_publishable_`, never the one that starts with `sb_secret_`.
-6. Open **Deployments**, open the cancelled build and press **Retry build**. After this, every change to `main` updates the site by itself.
+6. At the top of **Builds**, choose **Previews Base** and turn off **Builds for Preview branches**. Only `main` should build.
+7. Open **Deployments**, open the cancelled build and press **Retry build**. After this, every change to `main` updates the site by itself.
 
 ## Working on this computer
 
