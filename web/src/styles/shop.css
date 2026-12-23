@@ -26,10 +26,10 @@ p.text { white-space: pre-line; }
 /* Products */
 .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem var(--space); grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 46%), 1fr)); }
 .cards li { position: relative; }
-.cards h3 { font-size: 1.0625rem; margin: 0.625rem 0 0.125rem; }
-.cards h3 a { text-decoration: none; }
-.cards h3 a::after { content: ''; position: absolute; inset: 0; }
-.cards li:hover h3 a { text-decoration: underline; }
+.cards :is(h2, h3) { font-size: 1.0625rem; margin: 0.625rem 0 0.125rem; }
+.cards :is(h2, h3) a { text-decoration: none; }
+.cards :is(h2, h3) a::after { content: ''; position: absolute; inset: 0; }
+.cards li:hover :is(h2, h3) a { text-decoration: underline; }
 .cards p { margin: 0; font-size: 1rem; }
 .note { color: var(--soft); }
 .photo { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 0.375rem; background: var(--leaf); }

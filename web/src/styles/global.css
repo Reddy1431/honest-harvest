@@ -44,7 +44,7 @@ small, .hint { color: var(--soft); font-size: 0.9375rem; font-weight: 400; }
 .count { min-width: 1.5rem; margin-left: 0.375rem; padding: 0 0.375rem; border-radius: 0.75rem; background: var(--yellow); color: var(--green-dark); font-size: 0.9375rem; font-weight: 700; text-align: center; }
 .count[hidden] { display: none; }
 .find { flex: 1 1 100%; display: flex; max-width: none; margin: 0.25rem 0 0.5rem; }
-.find input { min-width: 0; border-radius: var(--round) 0 0 var(--round); border-color: var(--cream); }
+.find input { min-width: 0; border-radius: var(--round) 0 0 var(--round); border-color: var(--cream); color: var(--ink); }
 form.find > button[type] { width: auto; border-radius: 0 var(--round) var(--round) 0; background: var(--yellow); border-color: var(--yellow); color: var(--green-dark); padding-inline: 1rem; }
 @media (min-width: 48rem) { .find { flex: 0 1 24rem; order: 1; margin-block: 0.5rem; } .top nav { order: 2; } }
 .test { margin: 0; padding: 0.5rem var(--space); background: var(--yellow); color: #2a2206; font-weight: 600; font-size: 0.9375rem; text-align: center; }

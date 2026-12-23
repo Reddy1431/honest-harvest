@@ -33,7 +33,7 @@ const address = live && new URL(Astro.url.pathname, import.meta.env.SITE).href.r
   </head>
   <body class={bodyClass}>
     <a class="skip" href="#main">Skip to content</a>
-    {!live && <p class="test">Test site. Nothing here is real, and no order will be delivered.</p>}
+    {!live && <aside class="test" aria-label="Notice">Test site. Nothing here is real, and no order will be delivered.</aside>}
     <slot />
   </body>
 </html>

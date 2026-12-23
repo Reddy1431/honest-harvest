@@ -52,6 +52,18 @@ jobs:
         run: supabase db advisors --type security --level warn --fail-on warn
       - name: Many customers at the same moment
         run: bash supabase/tests/at_the_same_time.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      # The database above now holds orders and payments. This copies it, throws it away, makes a new one and restores the copy.
+      - name: Encrypted backup, restored into a new database
+        env:
+          BACKUP_PASSWORD: only-for-this-test
+        run: |
+          db=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          count() { psql "$db" -qtAXc "select string_agg(name || rows, ' ' order by name) from (select format('%I.%I ', schemaname, tablename) as name, (xpath('//c/text()', query_to_xml(format('select count(*) as c from %I.%I', schemaname, tablename), false, true, '')))[1]::text as rows from pg_tables where schemaname in ('public', 'private') or schemaname = 'auth' and tablename = 'users') t"; }
+          before=$(count)
+          bash supabase/backup/backup.sh "$db" backup.gpg
+          echo "$before"
+          [[ "$before" == "$(count)" ]] || { echo "FAILED: some tables are different after restoring: $(count)"; exit 1; }
+          ! grep -a -q "example.test" backup.gpg || { echo "FAILED: the file can be read without the password"; exit 1; }
 
   whole-system:
     runs-on: ubuntu-latest

@@ -28,7 +28,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=60')
 
   <h2 id="food">{onSale.length ? 'On sale now' : 'Coming first'}</h2>
   {!onSale.length && <p>Nothing is on sale yet. Food goes on sale only after it passes a lab test.</p>}
-  {shown.length > 0 && <Cards products={shown} eager />}
+  {shown.length > 0 && <Cards products={shown} eager title="h3" />}
 
   <h2>Find your food</h2>
   <ul class="kinds">{kinds.map((kind) => <li><a href={`/category/${kind.slug}`}>{kind.name}</a></li>)}</ul>
