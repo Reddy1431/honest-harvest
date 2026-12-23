@@ -93,7 +93,7 @@ export function Upload({ label, pdf, bucket, folder, onDone }: {
     setProblem('')
     setState('Uploading…')
     try {
-      await onDone(await admin.upload(bucket, folder, await shrink(file)))
+      await onDone(await admin.upload(bucket, folder, await shrink(file), bucket === 'photos' ? await shrink(file, 480) : undefined))
       setState('Uploaded')
     } catch (error) {
       setState('')

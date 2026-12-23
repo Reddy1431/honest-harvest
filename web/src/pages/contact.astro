@@ -1,0 +1,25 @@
+---
+import Shop from '../layouts/Shop.astro'
+import { shopDetails } from '../lib/shop.ts'
+
+export const prerender = false
+const shop = await shopDetails()
+const missing = 'To be added'
+Astro.response.headers.set('cache-control', 'public, max-age=300')
+---
+
+<Shop title="Contact · Honest Harvest" description="Call, message or write to Honest Harvest. See our address and food licence number." narrow>
+  <h1>Talk to us</h1>
+  <p>For a problem with an order, open the order in <a href="/account">your account</a> and add a photo. That is the fastest way.</p>
+  <dl class="tag">
+    <div><dt>Phone</dt><dd>{shop.phone ? <a href={`tel:${shop.phone}`}>{shop.phone}</a> : missing}</dd></div>
+    {shop.whatsapp && <div><dt>WhatsApp</dt><dd><a href={`https://wa.me/${shop.whatsapp.replace(/\D/g, '')}`}>{shop.whatsapp}</a></dd></div>}
+    <div><dt>Email</dt><dd>{shop.support_email ? <a href={`mailto:${shop.support_email}`}>{shop.support_email}</a> : missing}</dd></div>
+    <div><dt>Hours</dt><dd>{shop.support_hours ?? missing}</dd></div>
+    <div><dt>If we did not help</dt><dd>{shop.contact_person ? `Ask for ${shop.contact_person}` : missing}</dd></div>
+    <div><dt>Business</dt><dd>{shop.legal_name ?? missing}</dd></div>
+    <div><dt>Address</dt><dd>{shop.address ? `${shop.address}, ${shop.state}` : missing}</dd></div>
+    <div><dt>FSSAI licence</dt><dd>{shop.fssai_number ?? missing}</dd></div>
+    {shop.gstin && <div><dt>GST number</dt><dd>{shop.gstin}</dd></div>}
+  </dl>
+</Shop>

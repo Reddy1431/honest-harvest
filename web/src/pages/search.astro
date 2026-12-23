@@ -1,0 +1,15 @@
+---
+import Cards from '../components/Cards.astro'
+import Shop from '../layouts/Shop.astro'
+import { categories, productCards } from '../lib/shop.ts'
+
+export const prerender = false
+const words = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 60)
+const [products, kinds] = await Promise.all([words ? productCards({ p_search: words }) : [], categories()])
+---
+
+<Shop title={words ? `Search: ${words} · Honest Harvest` : 'Search · Honest Harvest'} hideFromSearch search={words}>
+  <h1>{!words ? 'Search for food' : products.length ? `Found for “${words}”` : `Nothing found for “${words}”`}</h1>
+  {products.length > 0 ? <Cards products={products} eager /> : words && <p>Try one word, such as oil or podi, or choose a kind of food below.</p>}
+  {!products.length && <ul class="kinds">{kinds.map((kind) => <li><a href={`/category/${kind.slug}`}>{kind.name}</a></li>)}</ul>}
+</Shop>

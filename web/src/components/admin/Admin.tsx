@@ -9,7 +9,7 @@ import { Home } from './Home.tsx'
 import { admin, go, type Me, MeContext, Title, useRoute } from './parts.tsx'
 import { ProductDetail, ProductForm, ProductList } from './Products.tsx'
 import { Buy, PurchaseDetail, PurchaseList } from './Purchases.tsx'
-import { Staff } from './Staff.tsx'
+import { Settings, Staff } from './Staff.tsx'
 import { SupplierDetail, SupplierForm, SupplierList } from './Suppliers.tsx'
 import { AddAuthenticator, EnterCode } from './TwoStep.tsx'
 
@@ -20,7 +20,8 @@ const screens: Record<string, Screen> = {
   batches: { title: 'Batches', roles: ['sourcing', 'quality', 'packing'], show: () => <BatchList />, one: (id) => <BatchDetail id={id} /> },
   stock: { title: 'Stock', roles: ['sourcing', 'quality', 'packing'], show: () => <StockList /> },
   products: { title: 'Products', roles: ['sourcing', 'quality', 'packing'], show: () => <ProductList />, one: (id) => <ProductDetail id={id} />, add: () => <ProductForm />, addRoles: [] },
-  staff: { title: 'Staff and settings', roles: [], show: () => <Staff /> },
+  staff: { title: 'Staff', roles: [], show: () => <Staff /> },
+  settings: { title: 'Settings', roles: [], show: () => <Settings /> },
 }
 const hidden: Record<string, Screen> = {
   receive: { title: 'Goods arrived', roles: ['sourcing'], show: (id) => <Receive purchaseId={id} />, one: (id) => <Receive purchaseId={id} /> },
@@ -59,11 +60,11 @@ export default function Admin() {
   const { me, step } = state
   const out = <button type="button" className="plain" onClick={() => void signOut()}>Sign out</button>
 
-  if (step === 'loading') return <main><p role="status">Loading…</p></main>
-  if (step === 'problem') return <main><div role="alert" className="box"><p>{state.problem}</p><button type="button" onClick={() => void enter()}>Try again</button></div>{out}</main>
-  if (step === 'code') return <main><EnterCode onDone={() => void enter()} />{out}</main>
-  if (step === 'setup') return <main><AddAuthenticator first onDone={() => void enter()} />{out}</main>
-  if (!me || step === 'stranger') return <main><h1>This page is for staff</h1><p>You are signed in as <strong>{me?.email}</strong>. If you work here, ask the owner to add this email.</p><p><a href="/">Go to the shop</a></p>{out}</main>
+  if (step === 'loading') return <main id="main"><p role="status">Loading…</p></main>
+  if (step === 'problem') return <main id="main"><div role="alert" className="box"><p>{state.problem}</p><button type="button" onClick={() => void enter()}>Try again</button></div>{out}</main>
+  if (step === 'code') return <main id="main"><EnterCode onDone={() => void enter()} />{out}</main>
+  if (step === 'setup') return <main id="main"><AddAuthenticator first onDone={() => void enter()} />{out}</main>
+  if (!me || step === 'stranger') return <main id="main"><h1>This page is for staff</h1><p>You are signed in as <strong>{me?.email}</strong>. If you work here, ask the owner to add this email.</p><p><a href="/">Go to the shop</a></p>{out}</main>
 
   const screen = screens[page ?? ''] ?? hidden[page ?? '']
   const view = !page ? <Home />
@@ -74,13 +75,12 @@ export default function Admin() {
             : id && screen.one ? screen.one(Number(id)) : screen.show(Number(id))
   return (
     <MeContext value={me}>
-      <a className="skip" href="#content" onClick={(event) => { event.preventDefault(); document.querySelector('main')?.focus() }}>Skip to content</a>
       <nav aria-label="Admin">
         <a href="#/" aria-current={!page ? 'page' : undefined}>Start</a>
         {menu.filter(({ roles }) => allowed(me, roles)).map(({ path, title }) => <a key={path} href={`#/${path}`} aria-current={page === path ? 'page' : undefined}>{title}</a>)}
         <a href="#/me" aria-current={page === 'me' ? 'page' : undefined}>My login</a>
       </nav>
-      <main tabIndex={-1}>{view}</main>
+      <main id="main" tabIndex={-1}>{view}</main>
     </MeContext>
   )
 }

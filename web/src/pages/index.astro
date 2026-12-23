@@ -1,18 +1,43 @@
 ---
-import CategoryList from '../components/CategoryList.tsx'
-import Base from '../layouts/Base.astro'
+import Cards from '../components/Cards.astro'
+import Shop from '../layouts/Shop.astro'
+import { categories, productCards } from '../lib/shop.ts'
+
+export const prerender = false
+const [products, kinds] = await Promise.all([productCards(), categories()])
+const onSale = products.filter((product) => !product.is_sample)
+const shown = onSale.length ? onSale : products
+const refused = kinds.filter((kind) => kind.rule_settled)
+Astro.response.headers.set('cache-control', 'public, max-age=60')
 ---
 
-<Base title="Honest Harvest: test site" hideFromSearch>
-  <main>
-    <h1>What we plan to sell</h1>
-    <p>Test site. Nothing is for sale here yet.</p>
-    <CategoryList client:load />
-  </main>
-</Base>
+<Shop title="Honest Harvest: food you can trace to its village" description="Oils, podis, sweets, rice and more from farmers and small makers in Andhra Pradesh and Telangana. We buy, check and pack every batch ourselves.">
+  <section class="hero">
+    <div>
+      <h1>Every pack names the place it came from</h1>
+      <p>We buy from farmers and small makers in Andhra Pradesh and Telangana. We check each batch and pack it ourselves.</p>
+      <a class="button sun" href="#food">See the food</a>
+    </div>
+    <dl class="tag">
+      <div><dt>Place</dt><dd>The village and district</dd></div>
+      <div><dt>Batch</dt><dd>A number that finds the farmer or maker</dd></div>
+      <div><dt>Checked</dt><dd>The day this batch passed</dd></div>
+      <div><dt>Best before</dt><dd>The date for this very pack</dd></div>
+    </dl>
+  </section>
 
-<style is:global>
-  .categories { list-style: none; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
-  .categories li { background: #fff; border-radius: var(--round); padding: var(--space); }
-  .categories strong { display: block; color: var(--green); }
-</style>
+  <h2 id="food">{onSale.length ? 'On sale now' : 'Coming first'}</h2>
+  {!onSale.length && <p>Nothing is on sale yet. Food goes on sale only after it passes a lab test.</p>}
+  {shown.length > 0 && <Cards products={shown} eager />}
+
+  <h2>Find your food</h2>
+  <ul class="kinds">{kinds.map((kind) => <li><a href={`/category/${kind.slug}`}>{kind.name}</a></li>)}</ul>
+
+  {refused.length > 0 && (
+    <section class="refuse">
+      <h2>What we turn away</h2>
+      {refused.map((kind) => <p><strong>{kind.name}.</strong> We buy {kind.we_buy.charAt(0).toLowerCase() + kind.we_buy.slice(1)}. We refuse {kind.we_reject.charAt(0).toLowerCase() + kind.we_reject.slice(1)}.</p>)}
+      <p><a href="/how-we-test">How we test our food</a></p>
+    </section>
+  )}
+</Shop>

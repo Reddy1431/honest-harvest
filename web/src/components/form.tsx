@@ -23,6 +23,7 @@ export function Form({ name, button, save, done, onChange, children }: FormProps
   const form = useRef<HTMLFormElement>(null)
   const draft = useRef<Draft>(newDraft())
   const saving = useRef(false)
+  const [ready, setReady] = useState(false) // before this, the browser would send the form by itself and show it in the address
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [message, setMessage] = useState('')
@@ -30,6 +31,7 @@ export function Form({ name, button, save, done, onChange, children }: FormProps
     Object.fromEntries([...new FormData(el)].filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
 
   useEffect(() => {
+    setReady(true)
     if (!form.current) return
     if (name) {
       draft.current = readDraft(name)
@@ -77,7 +79,7 @@ export function Form({ name, button, save, done, onChange, children }: FormProps
     <form ref={form} noValidate onSubmit={submit} onChange={changed}>
       {children}
       {problem && <p role="alert" className="error box">{problem}</p>}
-      <button type="submit" aria-disabled={busy}>{busy ? 'Saving…' : button}</button>
+      <button type="submit" disabled={!ready} aria-disabled={busy}>{busy ? 'Saving…' : button}</button>
       <p role="status" className="done">{message}</p>
     </form>
   )

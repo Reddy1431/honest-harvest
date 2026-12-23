@@ -147,9 +147,14 @@ Orders, payments and invoice numbers are written only by our server, never direc
 - The first batch marks its purchase as received. A received purchase cannot be cancelled.
 - The last owner cannot be removed.
 
+## Added in Phase 3
+
+- `wishlist_items`: food a customer saved for later. This makes 26 tables.
+- `shop_settings` also holds the business name, address, phone, FSSAI and GST numbers.
+- `shop_products`, `shop_product` and `shop_packs` give the shop pages everything in one request. They show only what a visitor may see, and never more than 50 packs in stock.
+
 ## Left for later phases
 
-- **Phase 3:** wishlist.
 - **Phase 4:** creating an order from a cart, with the price, discount and delivery fee calculation.
 - **Phase 5:** cancelling a paid order, order status from courier updates, the list of customers for a stopped batch.
 - **In the plan but in no phase yet:** reviews, banners, gift boxes and referral rewards.

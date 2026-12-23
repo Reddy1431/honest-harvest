@@ -1,0 +1,51 @@
+---
+import type { ComponentProps } from 'astro/types'
+import Base from './Base.astro'
+import '../styles/shop.css' // after Base, so that it can change the basic parts
+
+type Props = ComponentProps<typeof Base> & { narrow?: boolean; search?: string; plain?: boolean }
+const { narrow, search, plain, ...base } = Astro.props
+---
+
+<Base {...base}>
+  <slot name="head" slot="head" />
+  <header class="top">
+    <div>
+      <a class="name" href="/">Honest Harvest</a>
+      <nav aria-label="Main">
+        <a href="/account">Account</a>
+        <a href="/cart">Cart <span class="count" id="cart-count" hidden></span></a>
+      </nav>
+      {!plain && (
+        <form class="find" action="/search" role="search">
+          <label class="unseen" for="q">Search for food</label>
+          <input id="q" name="q" type="search" value={search} placeholder="Search oil, podi, rice" maxlength="60" required enterkeyhint="search" autocomplete="off" />
+          <button type="submit">Search</button>
+        </form>
+      )}
+    </div>
+  </header>
+  <main id="main" class:list={{ narrow }}><slot /></main>
+  <footer>
+    <div>
+      <nav aria-label="Help">
+        <a href="/how-we-test">How we test</a><a href="/about">About us</a><a href="/contact">Contact</a><a href="/wishlist">Saved food</a>
+        <a href="/policies/delivery">Delivery</a><a href="/policies/refunds">Refunds</a><a href="/policies/privacy">Privacy</a><a href="/policies/terms">Terms</a>
+      </nav>
+      <p>Honest Harvest buys food from farmers and small makers, checks it, and packs it under its own name.</p>
+    </div>
+  </footer>
+  <script>
+    import { countCart } from '../lib/cart.ts'
+    const count = document.getElementById('cart-count')!
+    const show = () => {
+      const packs = countCart()
+      count.hidden = !packs
+      count.textContent = String(packs)
+    }
+    addEventListener('cart', show)
+    addEventListener('storage', show)
+    addEventListener('pageshow', show)
+    show()
+  </script>
+</Base>

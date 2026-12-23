@@ -1,8 +1,8 @@
 ---
 import SignIn from '../components/SignIn.tsx'
-import Base from '../layouts/Base.astro'
+import Shop from '../layouts/Shop.astro'
 ---
 
-<Base title="Sign in · Honest Harvest" hideFromSearch>
-  <main class="narrow"><SignIn client:load /></main>
-</Base>
+<Shop title="Sign in · Honest Harvest" hideFromSearch narrow plain>
+  <SignIn client:load />
+</Shop>

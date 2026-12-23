@@ -1,8 +1,11 @@
 ---
+import { Font } from 'astro:assets'
 import '../styles/global.css'
 
-type Props = { title: string; description?: string; hideFromSearch?: boolean; bodyClass?: string }
-const { title, description, hideFromSearch, bodyClass } = Astro.props
+type Props = { title: string; description?: string | undefined; hideFromSearch?: boolean; bodyClass?: string; image?: string }
+const { title, description, hideFromSearch, bodyClass, image } = Astro.props
+const live = Boolean(import.meta.env.SITE) // the address of the live shop. Without it this is a test site.
+const address = live && new URL(Astro.url.pathname, import.meta.env.SITE).href.replace(/(.)\/$/, '$1')
 ---
 
 <!doctype html>
@@ -11,14 +14,26 @@ const { title, description, hideFromSearch, bodyClass } = Astro.props
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#1f4d36" />
-    {hideFromSearch && <meta name="robots" content="noindex" />}
+    {(hideFromSearch || !live) && <meta name="robots" content="noindex" />}
     {description && <meta name="description" content={description} />}
+    {!hideFromSearch && address && (
+      <Fragment>
+        <link rel="canonical" href={address} />
+        <meta property="og:title" content={title} />
+        <meta property="og:url" content={address} />
+        <meta property="og:site_name" content="Honest Harvest" />
+        {description && <meta property="og:description" content={description} />}
+        {image && <meta property="og:image" content={image} />}
+      </Fragment>
+    )}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Font cssVariable="--heading" preload />
     <title>{title}</title>
     <slot name="head" />
   </head>
   <body class={bodyClass}>
-    <header class="top"><div><a class="name" href="/">Honest Harvest</a><slot name="menu"><a href="/account">Account</a></slot></div></header>
+    <a class="skip" href="#main">Skip to content</a>
+    {!live && <p class="test">Test site. Nothing here is real, and no order will be delivered.</p>}
     <slot />
   </body>
 </html>

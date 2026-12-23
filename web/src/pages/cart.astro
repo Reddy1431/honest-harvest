@@ -1,0 +1,9 @@
+---
+import CartPage from '../components/CartPage.tsx'
+import Shop from '../layouts/Shop.astro'
+---
+
+<Shop title="Your cart · Honest Harvest" hideFromSearch narrow>
+  <h1>Your cart</h1>
+  <CartPage client:load />
+</Shop>

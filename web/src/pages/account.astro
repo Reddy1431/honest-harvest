@@ -1,8 +1,8 @@
 ---
 import Account from '../components/Account.tsx'
-import Base from '../layouts/Base.astro'
+import Shop from '../layouts/Shop.astro'
 ---
 
-<Base title="Your account · Honest Harvest" hideFromSearch>
-  <main class="narrow"><Account client:load /></main>
-</Base>
+<Shop title="Your account · Honest Harvest" hideFromSearch narrow plain>
+  <Account client:load />
+</Shop>

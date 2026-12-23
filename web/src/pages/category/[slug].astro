@@ -1,0 +1,21 @@
+---
+import Cards from '../../components/Cards.astro'
+import Shop from '../../layouts/Shop.astro'
+import { categories, productCards } from '../../lib/shop.ts'
+
+export const prerender = false
+const { slug = '' } = Astro.params
+const [kinds, products] = await Promise.all([categories(), productCards({ p_category: slug })])
+const kind = kinds.find((one) => one.slug === slug)
+if (kind) Astro.response.headers.set('cache-control', 'public, max-age=60')
+else Astro.response.status = 404
+---
+
+<Shop title={kind ? `${kind.name} · Honest Harvest` : 'Not found · Honest Harvest'} hideFromSearch={!kind}
+  description={kind && `${kind.name} from farmers and small makers, checked and packed by Honest Harvest. See the source, batch and dates of each product.`}>
+  <h1>{kind?.name ?? 'We could not find this page'}</h1>
+  {kind?.rule_settled && <p class="lead">We buy: {kind.we_buy}. We refuse: {kind.we_reject}.</p>}
+  {products.length > 0 ? <Cards products={products} eager /> : kind && <p>Nothing here yet. A category opens when its first batch passes our tests.</p>}
+  <h2>Other food</h2>
+  <ul class="kinds">{kinds.filter((one) => one !== kind).map((one) => <li><a href={`/category/${one.slug}`}>{one.name}</a></li>)}</ul>
+</Shop>

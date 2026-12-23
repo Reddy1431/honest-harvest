@@ -1,0 +1,102 @@
+---
+import Pack from '../../components/Pack.astro'
+import Shop from '../../layouts/Shop.astro'
+import { photo, productPage } from '../../lib/shop.ts'
+import { showDate, showRupees } from '../../lib/units.ts'
+
+export const prerender = false
+const product = await productPage(Astro.params.slug ?? '')
+if (product) Astro.response.headers.set('cache-control', 'public, max-age=60')
+else Astro.response.status = 404
+const first = product?.packs.find((pack) => pack.packs_left > 0)
+const batch = product?.sources[0]
+const page = `${import.meta.env.SITE ?? Astro.url.origin}/product/${product?.slug}`.replace(/([^:])\/\//, '$1/')
+const data = product && !product.is_sample && {
+  '@context': 'https://schema.org', '@type': 'Product', name: product.name, description: product.description || product.name, url: page,
+  category: product.category.name, brand: { '@type': 'Brand', name: 'Honest Harvest' }, image: product.photos.map((path) => photo(path)),
+  offers: product.packs.map((pack) => ({
+    '@type': 'Offer', name: pack.label, price: (pack.price_paise / 100).toFixed(2), priceCurrency: 'INR', url: page,
+    availability: `https://schema.org/${pack.packs_left > 0 ? (product.made_to_order ? 'MadeToOrder' : 'InStock') : 'OutOfStock'}`,
+  })),
+}
+---
+
+<Shop title={`${product?.name ?? 'Not found'} · Honest Harvest`} hideFromSearch={!product || product.is_sample}
+  description={product ? `${product.name}, checked and packed by Honest Harvest.${batch ? ` From ${batch.place}.` : ''} See the batch, dates, weight and price.` : ''}
+  {...(product?.photos[0] && { image: photo(product.photos[0]) })}>
+  {data && <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(data).replaceAll('<', '\\u003c')} />}
+  {!product ? (
+    <Fragment><h1>We do not sell this now</h1><p>It may be sold out for the season. <a href="/#food">See what is on sale</a>.</p></Fragment>
+  ) : (
+    <article class="product">
+      <div class="gallery" tabindex={product.photos.length > 1 ? 0 : undefined} role={product.photos.length > 1 ? 'group' : undefined} aria-label={product.photos.length > 1 ? 'Photos, scroll sideways for more' : undefined}>
+        {product.photos.length ? product.photos.map((path, index) => <Pack name={product.name} path={path} eager={index === 0} alt={`${product.name}, photo ${index + 1}`} />) : <Pack name={product.name} />}
+      </div>
+      <div>
+        <p class="crumb"><a href={`/category/${product.category.slug}`}>{product.category.name}</a></p>
+        <h1>{product.name}</h1>
+        {product.is_sample && <p class="box warn">This is a sample for testing. It is not a real product or price.</p>}
+        <form id="buy" data-product={product.id}>
+          <fieldset class="sizes">
+            <legend>Choose a size</legend>
+            <div class="choices">
+              {product.packs.map((pack) => (
+                <label>
+                  <input type="radio" name="pack" value={pack.id} data-left={pack.packs_left} checked={pack === (first ?? product.packs[0])} disabled={!pack.packs_left && Boolean(first)} />
+                  <span><b>{pack.label}</b><strong>{showRupees(pack.price_paise)}</strong>{pack.mrp_paise > pack.price_paise && <small>MRP <s>{showRupees(pack.mrp_paise)}</s></small>}
+                    {!pack.packs_left ? <small>Sold out</small> : !product.made_to_order && pack.packs_left <= 5 && <small class="warn">{pack.packs_left} left</small>}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div class="buybar">
+            <label class="unseen" for="packs">How many packs</label>
+            <select id="packs" name="packs" disabled={!first}>{[1, 2, 3, 4, 5, 6, 8, 10].map((packs) => <option value={packs}>{packs}</option>)}</select>
+            <button type="submit" disabled={!first}>{first ? 'Add to cart' : product.is_sample ? 'Not for sale' : 'Sold out for now'}</button>
+          </div>
+          <p id="added" role="status"></p>
+          <button type="button" class="plain" id="save">Save for later</button>
+        </form>
+        <p class="hint">Prices include GST. Delivery is charged by weight, and you see it before you pay.</p>
+        {product.made_to_order && <p class="box">This is made after you order. It may arrive later than the rest of your order, in its own parcel.</p>}
+
+        {batch && (
+          <section aria-labelledby="batch-title">
+            <h2 id="batch-title">The batch we are packing now</h2>
+            <dl class="tag">
+              <div><dt>Place</dt><dd>{batch.place}</dd></div>
+              {batch.supplier_name && <div><dt>{product.category.slug === 'rice' ? 'Farmer' : 'Farmer or maker'}</dt><dd>{batch.supplier_name}</dd></div>}
+              <div><dt>Batch</dt><dd>{batch.batch_no}</dd></div>
+              {batch.made_on && <div><dt>Harvested or made</dt><dd>{showDate(batch.made_on)}</dd></div>}
+              <div><dt>Checked</dt><dd>Passed on {showDate(batch.tested_on)}</dd></div>
+              <div><dt>Best before</dt><dd>{showDate(batch.expires_on)}</dd></div>
+            </dl>
+            {product.sources.length > 1 && <p class="hint">You may also get batch {product.sources.slice(1).map((one) => `${one.batch_no} (best before ${showDate(one.expires_on)})`).join(', ')}.</p>}
+          </section>
+        )}
+        {product.lab && <p><strong>Lab test:</strong> passed at {product.lab.lab_name} on {showDate(product.lab.tested_on)}. <a href="/how-we-test">What we test</a></p>}
+        {product.description && <Fragment><h2>About this food</h2><p class="text">{product.description}</p></Fragment>}
+        {product.ingredients && <Fragment><h2>Ingredients</h2><p class="text">{product.ingredients}</p></Fragment>}
+        {product.category.rule_settled && <p><strong>Our rule for {product.category.name.toLowerCase()}:</strong> we refuse {product.category.we_reject.charAt(0).toLowerCase() + product.category.we_reject.slice(1)}.</p>}
+      </div>
+    </article>
+  )}
+  <script>
+    import { addPacks } from '../../lib/cart.ts'
+    const form = document.querySelector<HTMLFormElement>('#buy')
+    form?.addEventListener('submit', (event) => {
+      event.preventDefault()
+      const values = new FormData(form)
+      addPacks(Number(values.get('pack')), Number(values.get('packs')))
+      document.getElementById('added')!.innerHTML = 'Added. <a href="/cart">Open your cart</a>'
+    })
+    document.getElementById('save')?.addEventListener('click', async (event) => {
+      const button = event.currentTarget as HTMLButtonElement
+      const { db } = await import('../../lib/supabase.ts')
+      const { data: { session } } = await db.auth.getSession()
+      if (!session) return location.assign(`/login?next=${encodeURIComponent(location.pathname)}`)
+      const { error } = await db.from('wishlist_items').upsert({ product_id: Number(form!.dataset.product) }, { onConflict: 'customer_id,product_id', ignoreDuplicates: true })
+      button.textContent = error ? 'Not saved. Try again' : 'Saved. See it under Saved food'
+    })
+  </script>
+</Shop>

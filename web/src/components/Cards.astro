@@ -1,0 +1,18 @@
+---
+import type { Card } from '../lib/shop.ts'
+import { showRupees } from '../lib/units.ts'
+import Pack from './Pack.astro'
+type Props = { products: Card[]; eager?: boolean }
+const { products, eager } = Astro.props
+---
+
+<ul class="cards">
+  {products.map((product, index) => (
+    <li>
+      <Pack name={product.name} path={product.photo} small eager={Boolean(eager) && index < 2} alt="" />
+      <h3><a href={`/product/${product.slug}`}>{product.name}</a></h3>
+      <p>{product.sizes > 1 && 'From '}<strong>{showRupees(product.from_paise)}</strong> for {product.from_label}</p>
+      {product.is_sample ? <p class="note">Sample, not for sale</p> : !product.in_stock ? <p class="note">Sold out for now</p> : product.made_to_order && <p class="note">Made after you order</p>}
+    </li>
+  ))}
+</ul>

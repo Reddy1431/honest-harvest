@@ -1,5 +1,6 @@
 // Everything the admin screens read and write. The database checks the person's role on every call.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { ShopDetails } from './shop.ts'
 
 export type Role = 'owner' | 'sourcing' | 'quality' | 'packing'
 export type BatchStatus = 'waiting' | 'passed' | 'failed' | 'stopped'
@@ -39,6 +40,8 @@ export type Product = {
   hsn_code: string | null; gst_percent: number | null; made_to_order: boolean; is_sample: boolean; status: 'draft' | 'live' | 'hidden'
   pack_sizes: Pack[]
 }
+export type CategoryRule = { id: number; name: string; we_buy: string; we_reject: string; rule_settled: boolean }
+export type Settings = ShopDetails & { expiry_alert_days: number }
 export type StaffMember = { user_id: string; email: string; roles: Role[]; two_step: boolean; last_sign_in_at: string | null }
 export type LowStock = { pack_size_id: number; product_id: number; product_name: string; label: string; low_stock_at: number; packs: number }
 export type NearExpiry = { batch_id: number; batch_no: string; product_name: string; expires_on: string; packs: number; loose_g: number }
@@ -52,6 +55,9 @@ export async function read<T>(query: PromiseLike<{ data: unknown; error: unknown
 const purchaseFields = '*, suppliers(name, village, mandal), products(name), batches(id, batch_no, status)'
 const checkFields = 'id, kind, result, reason, lab_name, lab_report, decided_by, created_at, batch_id, products(name), suppliers(name)'
 const stockFields = '*, pack_sizes(label, products(id, name)), batches(batch_no, expires_on, status)'
+
+// Lists load a small copy of each photo. src/lib/shop.ts builds the same name.
+const smallPhoto = (path: string) => path.replace(/\.(\w+)$/, '-small.$1')
 
 export const adminFor = (db: SupabaseClient) => {
   // "requestId" belongs to one filled-in form. If it arrives twice, the second one returns the first record.
@@ -96,7 +102,8 @@ export const adminFor = (db: SupabaseClient) => {
     stockOf: (batchId: number) => read<Stock[]>(db.from('pack_stock').select(stockFields).eq('batch_id', batchId)),
     move: (values: object, requestId: string) => add('stock_movements', values, requestId),
 
-    categories: () => read<{ id: number; name: string }[]>(db.from('categories').select('id, name').order('sort_order')),
+    categories: () => read<CategoryRule[]>(db.from('categories').select('*').order('sort_order')),
+    changeCategory: (id: number, values: object) => change('categories', id, values),
     products: () => read<Product[]>(db.from('products').select('*, pack_sizes(*)').order('name')),
     product: (id: number) => read<Product>(db.from('products').select('*, pack_sizes(*)').eq('id', id).single()),
     addProduct: async (values: object) => (await read<{ id: number }>(db.from('products').insert(values).select('id').single())).id,
@@ -109,24 +116,26 @@ export const adminFor = (db: SupabaseClient) => {
     removeStaff: async (userId: string, role: Role) => {
       await read(db.from('admin_roles').delete().eq('user_id', userId).eq('role', role).select('id').single())
     },
-    settings: () => read<{ expiry_alert_days: number }>(db.from('shop_settings').select('*').single()),
+    settings: () => read<Settings>(db.from('shop_settings').select('*').single()),
     changeSettings: (values: object) => change('shop_settings', 1, values),
 
     lowStock: () => read<LowStock[]>(db.from('low_stock').select('*').order('product_name')),
     nearExpiry: () => read<NearExpiry[]>(db.from('near_expiry').select('*').order('expires_on')),
 
     // Files. A document gets a link that works for one hour; a product photo is public.
-    upload: async (bucket: 'photos' | 'documents', folder: string, file: Blob) => {
+    upload: async (bucket: 'photos' | 'documents', folder: string, file: Blob, small?: Blob) => {
       const kind = file.type === 'image/webp' ? 'webp' : file.type === 'image/jpeg' ? 'jpg' : 'pdf'
       const path = `${folder}/${crypto.randomUUID()}.${kind}`
-      await read(db.storage.from(bucket).upload(path, file, { contentType: file.type, cacheControl: '31536000' }))
+      const save = (name: string, content: Blob) => read(db.storage.from(bucket).upload(name, content, { contentType: content.type, cacheControl: '31536000' }))
+      if (small) await save(smallPhoto(path), small)
+      await save(path, file)
       return path
     },
     documentLinks: async (paths: string[]) => paths.length
       ? (await read<{ signedUrl: string }[]>(db.storage.from('documents').createSignedUrls(paths, 3600))).map((file) => file.signedUrl)
       : [],
     photoUrl: (path: string) => db.storage.from('photos').getPublicUrl(path).data.publicUrl,
-    removePhoto: async (path: string) => { await read(db.storage.from('photos').remove([path])) },
+    removePhoto: async (path: string) => { await read(db.storage.from('photos').remove([path, smallPhoto(path)])) },
   }
 }
 export type Admin = ReturnType<typeof adminFor>

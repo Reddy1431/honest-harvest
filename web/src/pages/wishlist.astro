@@ -1,0 +1,9 @@
+---
+import Wishlist from '../components/Wishlist.tsx'
+import Shop from '../layouts/Shop.astro'
+---
+
+<Shop title="Saved food · Honest Harvest" hideFromSearch narrow>
+  <h1>Saved food</h1>
+  <Wishlist client:load />
+</Shop>

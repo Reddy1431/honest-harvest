@@ -1,0 +1,30 @@
+---
+import Shop from '../layouts/Shop.astro'
+import { categories } from '../lib/shop.ts'
+
+export const prerender = false
+const rules = (await categories()).filter((kind) => kind.rule_settled)
+Astro.response.headers.set('cache-control', 'public, max-age=300')
+---
+
+<Shop title="How we test our food · Honest Harvest" description="Every new product is tested in a lab. Every batch is checked for smell, dryness, dirt, colour and weight before it is packed.">
+  <div class="text">
+    <h1>A batch that fails is never packed</h1>
+    <p>Our system does not let anyone pack or sell a batch before its check is passed. The person who bought the batch cannot be the one who passes it. If the owner has to do both, they must write down why.</p>
+    <h2>A lab test for every new product</h2>
+    <p>A product cannot go on sale until a lab test is passed. The product page shows the name of the lab and the date.</p>
+    <h2>Five checks for every batch</h2>
+    <dl class="tag">
+      <div><dt>Smell</dt><dd>Fresh, with nothing stale or sour</dd></div>
+      <div><dt>Dryness</dt><dd>Dry enough to keep until its date</dd></div>
+      <div><dt>Dirt</dt><dd>No stones, dust or insects</dd></div>
+      <div><dt>Colour</dt><dd>The same as the sample we approved</dd></div>
+      <div><dt>Weight</dt><dd>What we paid for, and what the pack says</dd></div>
+    </dl>
+    {rules.length > 0 && <h2>What we buy and what we refuse</h2>}
+    {rules.map((rule) => <p><strong>{rule.name}.</strong> We buy: {rule.we_buy}. We refuse: {rule.we_reject}.</p>)}
+    <h2>If something goes wrong</h2>
+    <p>We can stop a batch at once and find everyone who bought it. We then contact each of them. A stopped batch can be sold again only after a new lab test is passed.</p>
+    <p>Is something wrong with your food? <a href="/contact">Tell us</a>.</p>
+  </div>
+</Shop>

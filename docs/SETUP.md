@@ -55,7 +55,9 @@ insert into public.admin_roles (user_id, role) select id, 'owner' from auth.user
 ```
 
 4. Open `/admin/` on the website and set up two-step login. Then add a second authenticator under **My login**, so that a lost phone does not lock you out.
-5. Add staff on **Staff and settings**. They must sign in on the website once first.
+5. Add staff on **Staff**. They must sign in on the website once first.
+
+To place test orders, run `supabase/test_shop.sql` once in the **SQL Editor** after step 3. It adds products marked TEST with test stock. Never run it in the live project.
 
 Until our own email sender is set up, Supabase sends the emails: at most 2 an hour, and only to members of the Supabase team.
 

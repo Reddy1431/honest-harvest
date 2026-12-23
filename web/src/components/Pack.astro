@@ -1,0 +1,11 @@
+---
+// A drawing of our pack with the product's name on it. Shown until there is a real photo.
+import { photo } from '../lib/shop.ts'
+type Props = { name: string; path?: string | null | undefined; small?: boolean; eager?: boolean; alt?: string }
+const { name, path, small, eager, alt = name } = Astro.props
+const side = small ? 480 : 1200
+---
+
+{path
+  ? <img class="photo" src={photo(path, small)} alt={alt} width={side} height={side} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} />
+  : <div class="photo pack" role="img" aria-label={`${name}. No photo yet.`}><span aria-hidden="true"><b>{name.replace(/^(SAMPLE|TEST): /, '')}</b><i>Photo to come</i></span></div>}

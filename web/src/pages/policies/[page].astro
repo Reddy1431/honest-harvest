@@ -1,0 +1,87 @@
+---
+import Shop from '../../layouts/Shop.astro'
+import { shopDetails } from '../../lib/shop.ts'
+
+export const prerender = false
+const titles = { delivery: 'Delivery', refunds: 'Cancellation and refunds', privacy: 'Privacy', terms: 'Terms of sale' } as const
+const page = Astro.params.page as keyof typeof titles
+const title = Object.hasOwn(titles, page) ? titles[page] : undefined
+const shop = await shopDetails()
+const days = shop.complaint_days ? `${shop.complaint_days} days` : '[number of days to be decided]'
+const business = shop.legal_name ?? 'Honest Harvest'
+if (!title) Astro.response.status = 404
+---
+
+<Shop title={`${title ?? 'Not found'} · Honest Harvest`} hideFromSearch={!title} description={title && `${title}: the rules of Honest Harvest in simple words.`}>
+  <div class="text">
+    <h1>{title ?? 'We could not find this page'}</h1>
+    {title && !import.meta.env.SITE && <p class="box warn">Draft. The owner and an adviser must check this page before the shop opens.</p>}
+
+    {page === 'delivery' && (
+      <Fragment>
+        <p>We send food by courier from our own packing centre. We do not promise delivery in minutes or hours.</p>
+        <h2>Where and when</h2>
+        <p>Enter your pincode at checkout to see whether we deliver there. You see the expected date before you pay.</p>
+        <h2>What it costs</h2>
+        <p>Delivery is charged by the weight of the packed food. You see the amount before you pay.</p>
+        <h2>One order, sometimes two parcels</h2>
+        <p>Sweets that are made after you order can arrive later than the rest, in their own parcel. You pay for delivery once.</p>
+        <h2>Cash on delivery</h2>
+        <p>We offer it up to a set order value. We may call you to confirm. If parcels are refused again and again, we stop offering it to that customer.</p>
+      </Fragment>
+    )}
+    {page === 'refunds' && (
+      <Fragment>
+        <p>If the quality is bad, send us a photo and get your money back. You do not need to return the food.</p>
+        <h2>Cancel an order</h2>
+        <p>You can cancel until we hand the parcel to the courier. Open the order in <a href="/account">your account</a>. We refund the full amount.</p>
+        <h2>What we refund</h2>
+        <p>Spoiled, damaged, leaking, wrong or missing items. Report the problem within {days} of delivery, with a photo of the product and its batch label.</p>
+        <h2>What we do not refund</h2>
+        <p>A change of mind after the parcel has left us. Food cannot be sold again safely.</p>
+        <h2>How you get the money</h2>
+        <p>We check your photo and tell you our decision with the reason. The refund goes back to the way you paid. For cash on delivery we pay by UPI or bank transfer. Your bank may need 5 to 7 working days to show it.</p>
+        <h2>If food may have made someone ill</h2>
+        <p>See a doctor first. Then <a href="/contact">call us</a>. We stop that batch the same day and contact everyone who bought it.</p>
+      </Fragment>
+    )}
+    {page === 'privacy' && (
+      <Fragment>
+        <p>This page says what {business} knows about you, why, and what you can do about it.</p>
+        <h2>What we keep</h2>
+        <ul>
+          <li>Your name, email, mobile number and addresses, to deliver your order and reach you about it.</li>
+          <li>Your orders and the batch of each pack, so that we can warn you if a batch is stopped.</li>
+          <li>Photos and messages you send when you report a problem.</li>
+          <li>Your cart and saved food.</li>
+        </ul>
+        <p>We never see or keep your card, UPI or bank details. Razorpay handles the payment.</p>
+        <h2>Who else sees it</h2>
+        <p>Only the companies that do a job for us: Supabase stores the data in India, Cloudflare runs the website, Razorpay takes payments, Shiprocket and its couriers deliver, and Resend sends our emails. If you sign in with Google, Google tells us your name and email. We do not sell your details, and there are no advertising trackers on this site.</p>
+        <h2>On your phone</h2>
+        <p>We store your cart, your sign-in and forms you have started on your own phone. Nothing else.</p>
+        <h2>How long</h2>
+        <p>We keep your details while you have an account. If you delete it, we erase your name, phone, email, addresses, cart and saved food. Past orders and invoices stay without those details, because tax and food safety rules need them. The delivery address on a past invoice stays with the invoice.</p>
+        <h2>Your choices</h2>
+        <p>You can see and correct your details in <a href="/account">your account</a>, and delete the account there. For anything else, or to complain, <a href="/contact">contact us</a>. You can also complain to the Data Protection Board of India.</p>
+        <h2>Children</h2>
+        <p>You must be 18 or older to order.</p>
+      </Fragment>
+    )}
+    {page === 'terms' && (
+      <Fragment>
+        <p>These are the rules for buying from {business}.</p>
+        <h2>Your order</h2>
+        <p>Prices include GST. We confirm an order when the payment arrives, or when you place it with cash on delivery. If a payment arrives after the food has sold out, we refund it in full.</p>
+        <h2>The food</h2>
+        <p>Every pack shows its ingredients, weight, batch and best-before date. Read the ingredients if you have an allergy. Natural food can differ a little in colour, size and taste from batch to batch.</p>
+        <h2>Your part</h2>
+        <p>Give a correct address and a phone number that works. Be there to receive the parcel. Store the food as the pack says.</p>
+        <h2>Coupons</h2>
+        <p>Each coupon has its own dates and limits. It cannot be changed into cash.</p>
+        <h2>If we disagree</h2>
+        <p><a href="/contact">Talk to us</a> first. Indian law applies. Nothing here takes away your rights as a consumer.</p>
+      </Fragment>
+    )}
+  </div>
+</Shop>

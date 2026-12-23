@@ -5,5 +5,6 @@ import '../../styles/admin.css'
 ---
 
 <Base title="Honest Harvest admin" hideFromSearch bodyClass="panel">
-  <Admin client:only="react"><main slot="fallback"><p role="status">Loading…</p></main></Admin>
+  <header class="top"><div><a class="name" href="/admin/">Honest Harvest</a><a href="/">Shop</a></div></header>
+  <Admin client:only="react"><main id="main" slot="fallback"><p role="status">Loading…</p></main></Admin>
 </Base>

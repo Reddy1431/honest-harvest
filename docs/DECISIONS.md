@@ -26,3 +26,11 @@ One line each, newest last. The full database design is in [DATABASE.md](DATABAS
 - 2026-12-23: Lab reports and supplier papers are private and cannot be replaced or deleted. Product photos are public.
 - 2026-12-23: Near-expiry alerts start 30 days before the date. The owner can change this in the admin panel.
 - 2026-12-23: Whole-system tests run on GitHub against a real, temporary Supabase.
+- 2026-12-23: Shop pages with prices and stock are made on request, so they are never old. They use plain Astro without React to stay inside Cloudflare's 10 ms limit. The cart, account and admin pages use React.
+- 2026-12-23: Cloudflare's new Workers Cache stays off. With it on, every picture and script would count towards the free 100,000 requests a day.
+- 2026-12-23: The signature of the design is the batch label, like the tag on a sack: place, batch, check date and best-before date. Headings use Anek Latin from an Indian type studio; text uses the phone's own font.
+- 2026-12-23: Until there are real photos, products show a drawing of our pack marked "Photo to come".
+- 2026-12-23: A cart is kept on the phone, and also in the database after sign-in. Nobody can see that we have more than 50 packs of something.
+- 2026-12-23: A buying rule is shown in the shop only after the owner marks it as settled in the admin panel.
+- 2026-12-23: Without `SITE_URL`, the site says "Test site" on every page and hides from search engines. Only the live shop sets it.
+- 2026-12-23: Business name, phone, address, FSSAI and GST numbers are kept in the admin settings, not in the code.
