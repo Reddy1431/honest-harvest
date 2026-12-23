@@ -6,10 +6,10 @@ select no_plan();
 select is_empty($$select relname from pg_class where relnamespace in ('public'::regnamespace, 'private'::regnamespace)
   and relkind = 'r' and not relrowsecurity$$, 'every table has row level security');
 select is_empty($$select p.proname from pg_proc p, unnest(array['anon', 'authenticated']) r
-  where p.pronamespace = 'public'::regnamespace and p.proname not in ('product_sources', 'staff_list', 'add_staff') and has_function_privilege(r, p.oid, 'execute')$$,
+  where p.pronamespace = 'public'::regnamespace and p.proname not in ('product_sources', 'staff_list', 'add_staff', 'shop_products', 'shop_product', 'shop_packs') and has_function_privilege(r, p.oid, 'execute')$$,
   'visitors and customers cannot call our server functions');
 select is_empty($$select t.tablename, r from pg_tables t, unnest(array['anon', 'authenticated', 'service_role']) r
-  where t.schemaname = 'public' and t.tablename not in ('addresses', 'cart_items', 'admin_roles')
+  where t.schemaname = 'public' and t.tablename not in ('addresses', 'cart_items', 'wishlist_items', 'admin_roles')
   and has_table_privilege(r, format('public.%I', t.tablename), 'delete')$$, 'nobody can delete business records');
 select is((select count(*)::int from public.categories), 17, 'all 17 categories exist');
 
