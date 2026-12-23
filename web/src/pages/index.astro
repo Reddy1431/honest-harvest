@@ -1,0 +1,26 @@
+---
+import CategoryList from '../components/CategoryList.tsx'
+import '../styles/global.css'
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#1f4d36" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Honest Harvest: test site</title>
+  </head>
+  <body>
+    <header>
+      <h1>Honest Harvest</h1>
+      <p>Test site. Nothing is for sale here yet.</p>
+    </header>
+    <main>
+      <h2>What we plan to sell</h2>
+      <CategoryList client:load />
+    </main>
+  </body>
+</html>

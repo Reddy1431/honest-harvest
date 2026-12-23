@@ -1,0 +1,101 @@
+-- Test people, products and stock. Included at the start of every test, and undone at the end.
+create extension if not exists pgtap with schema extensions;
+create schema tests;
+grant usage on schema tests to anon, authenticated, service_role;
+
+create table tests.ids (name text primary key, id bigint not null);
+create table tests.people (name text primary key, user_id uuid not null default gen_random_uuid());
+grant select on tests.ids, tests.people to anon, authenticated, service_role;
+create function tests.id(text) returns bigint language sql stable as $$ select id from tests.ids where name = $1 $$;
+create function tests.person(text) returns uuid language sql stable as $$ select user_id from tests.people where name = $1 $$;
+
+create function tests.sign_in(who text, aal text default 'aal2') returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    json_build_object('sub', tests.person(who), 'role', 'authenticated', 'aal', aal)::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+create function tests.become(new_role text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', new_role)::text, true);
+  perform set_config('role', new_role, true);
+end $$;
+create function tests.sign_out() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('role', 'none', true);
+end $$;
+
+insert into tests.people (name) values ('owner'), ('sourcing'), ('quality'), ('packing'), ('alice'), ('bob');
+insert into auth.users (id, email) select user_id, name || '@example.test' from tests.people;
+insert into public.admin_roles (user_id, role) select user_id, name from tests.people where name not in ('alice', 'bob');
+
+with c as (
+  insert into public.customers (user_id, name, phone)
+  select user_id, name, '9000000000' from tests.people where name in ('alice', 'bob') returning id, name
+) insert into tests.ids select name, id from c;
+insert into public.addresses (customer_id, name, phone, line1, city, state, pincode)
+select tests.id(n), n, '9000000000', '1 Test Street', 'Guntur', 'Andhra Pradesh', '522001' from unnest(array['alice', 'bob']) n;
+
+with s as (
+  insert into public.suppliers (name, kind, phone, mandal, district, state, visited_on) values
+    ('Visited farmer', 'farmer', '9111111111', 'Tenali', 'Guntur', 'Andhra Pradesh', current_date - 10),
+    ('Unvisited farmer', 'farmer', '9222222222', 'Tenali', 'Guntur', 'Andhra Pradesh', null) returning id, name
+) insert into tests.ids select name, id from s;
+
+-- One normal product and one made-to-order product, both lab tested and on sale.
+with p as (
+  insert into public.products (category_id, name, slug, hsn_code, gst_percent, made_to_order)
+  select c.id, v.name, lower(v.name), '1508', 5, v.made_to_order
+  from (values ('Oil', false), ('Sweet', true)) v (name, made_to_order), public.categories c where c.sort_order = 1
+  returning id, name
+) insert into tests.ids select name, id from p;
+insert into public.quality_checks (kind, product_id, lab_name, lab_report, result, decided_by)
+select 'lab', tests.id(n), 'Test lab', 'report.pdf', 'passed', tests.person('quality') from unnest(array['Oil', 'Sweet']) n;
+update public.products set status = 'live' where id in (tests.id('Oil'), tests.id('Sweet'));
+with s as (
+  insert into public.pack_sizes (product_id, label, price_paise, mrp_paise, net_weight_g, packed_weight_g)
+  select tests.id(n), '500 g', 10000, 12000, 500, 600 from unnest(array['Oil', 'Sweet']) n returning id, product_id
+) insert into tests.ids select case s.product_id when tests.id('Oil') then 'oil pack' else 'sweet pack' end, s.id from s;
+
+-- Makes a batch of 10 kg. It is checked by quality unless result is null.
+create function tests.new_batch(batch_name text, product text, days_left int, result text default 'passed', packs int default 0,
+  buyer text default 'sourcing') returns bigint language plpgsql as $$
+declare purchase bigint; batch bigint;
+begin
+  insert into public.purchases (supplier_id, product_id, bought_by, bought_on, quantity_g, price_paise_per_kg)
+  values (tests.id('Visited farmer'), tests.id(product), tests.person(buyer), current_date, 10000, 20000) returning id into purchase;
+  insert into public.batches (purchase_id, product_id, received_on, made_on, expires_on, received_g)
+  values (purchase, tests.id(product), current_date, current_date - 5, current_date + days_left, 10000) returning id into batch;
+  insert into tests.ids values (batch_name, batch);
+  if result is not null then
+    insert into public.quality_checks (kind, product_id, batch_id, smell_ok, moisture_ok, dirt_ok, colour_ok, weight_ok, result, reason, decided_by)
+    values ('batch', tests.id(product), batch, true, true, true, true, true, result, 'Test', tests.person('quality'));
+  end if;
+  if packs > 0 then
+    insert into public.stock_movements (batch_id, pack_size_id, kind, packs) values (batch, tests.id(lower(product) || ' pack'), 'packed', packs);
+  end if;
+  return batch;
+end $$;
+
+-- Makes an order that is waiting for payment, with a Razorpay payment of the right amount.
+create function tests.new_order(order_name text, customer text, packs int, pack text default 'oil pack') returns bigint
+language plpgsql as $$
+declare o bigint;
+begin
+  insert into public.orders (customer_id, channel, payment_method, ship_name, ship_phone, ship_line1, ship_city, ship_state, ship_pincode)
+  values (tests.id(customer), 'web', 'razorpay', customer, '9000000000', '1 Test Street', 'Guntur', 'Andhra Pradesh', '522001') returning id into o;
+  insert into public.order_items (order_id, pack_size_id, quantity) values (o, tests.id(pack), packs);
+  insert into public.payments (order_id, method, amount_paise, razorpay_order_id)
+  select o, 'razorpay', total_paise, 'rzp_' || order_name from public.orders where id = o;
+  insert into tests.ids values (order_name, o);
+  return o;
+end $$;
+
+-- Stock as 'available/held/awaiting check'.
+create function tests.stock(batch_name text) returns text language sql stable as $$
+  select available || '/' || held || '/' || awaiting_check from public.pack_stock where batch_id = tests.id(batch_name)
+$$;
+create function tests.order_status(order_name text) returns text language sql stable as $$
+  select status from public.orders where id = tests.id(order_name)
+$$;

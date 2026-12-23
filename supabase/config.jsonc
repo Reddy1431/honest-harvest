@@ -1,0 +1,11 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "honest-harvest",
+  "api": {
+    // Every table needs an explicit GRANT, the same as on the hosted project.
+    "auto_expose_new_tables": false
+  },
+  "db": {
+    "major_version": 17
+  }
+}

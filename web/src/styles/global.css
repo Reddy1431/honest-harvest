@@ -1,0 +1,19 @@
+/* A plain look for the test page. The real design is made in Phase 3. */
+:root {
+  --green: #1f4d36;
+  --cream: #faf6ec;
+  --yellow: #e9b949;
+  --ink: #22302a;
+  --space: 1rem;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--cream); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+header { background: var(--green); color: var(--cream); padding: calc(var(--space) * 2) var(--space); border-bottom: 4px solid var(--yellow); }
+header > *, main { max-width: 60rem; margin-inline: auto; }
+h1, h2, header p { margin-block: 0; }
+main { padding: calc(var(--space) * 1.5) var(--space) calc(var(--space) * 3); }
+ul { list-style: none; padding: 0; display: grid; gap: calc(var(--space) / 2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+li { background: #fff; border-radius: 0.5rem; padding: var(--space); }
+li strong { display: block; color: var(--green); }
+button { min-height: 3rem; padding-inline: 1.5rem; border: 0; border-radius: 0.5rem; background: var(--green); color: var(--cream); font: inherit; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
