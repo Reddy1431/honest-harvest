@@ -1,0 +1,23 @@
+# Secrets
+.env
+.env.*
+!.env.example
+.dev.vars*
+.secrets*
+*.pem
+*.key
+
+# Built files
+node_modules/
+dist/
+.astro/
+.cloudflare/
+.wrangler/
+supabase/.branches/
+supabase/.temp/
+
+# Computer files
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+*.log
