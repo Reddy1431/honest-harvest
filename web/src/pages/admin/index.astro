@@ -1,0 +1,9 @@
+---
+import Admin from '../../components/admin/Admin.tsx'
+import Base from '../../layouts/Base.astro'
+import '../../styles/admin.css'
+---
+
+<Base title="Honest Harvest admin" hideFromSearch bodyClass="panel">
+  <Admin client:only="react"><main slot="fallback"><p role="status">Loading…</p></main></Admin>
+</Base>

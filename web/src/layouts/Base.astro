@@ -1,0 +1,24 @@
+---
+import '../styles/global.css'
+
+type Props = { title: string; description?: string; hideFromSearch?: boolean; bodyClass?: string }
+const { title, description, hideFromSearch, bodyClass } = Astro.props
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1f4d36" />
+    {hideFromSearch && <meta name="robots" content="noindex" />}
+    {description && <meta name="description" content={description} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>{title}</title>
+    <slot name="head" />
+  </head>
+  <body class={bodyClass}>
+    <header class="top"><div><a class="name" href="/">Honest Harvest</a><slot name="menu"><a href="/account">Account</a></slot></div></header>
+    <slot />
+  </body>
+</html>

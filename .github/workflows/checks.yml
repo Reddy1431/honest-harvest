@@ -1,4 +1,4 @@
-# Runs on every push. A change goes to main only after both jobs pass.
+# Runs on every push. A change goes to main only after all jobs pass.
 # No secrets are used: the database here is created for the test and thrown away.
 name: Checks
 
@@ -52,3 +52,29 @@ jobs:
         run: supabase db advisors --type security --level warn --fail-on warn
       - name: Many customers at the same moment
         run: bash supabase/tests/at_the_same_time.sh postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+  whole-system:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Start the database, login and file storage
+        run: supabase start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - run: npm ci
+        working-directory: web
+      - name: Login, roles, files and double taps
+        working-directory: web
+        run: |
+          set -a
+          eval "$(supabase status --workdir .. -o env)"
+          npm run test:api

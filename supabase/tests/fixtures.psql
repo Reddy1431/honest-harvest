@@ -27,12 +27,13 @@ begin
 end $$;
 
 insert into tests.people (name) values ('owner'), ('sourcing'), ('quality'), ('packing'), ('alice'), ('bob');
-insert into auth.users (id, email) select user_id, name || '@example.test' from tests.people;
+insert into auth.users (id, email, email_confirmed_at) select user_id, name || '@example.test', now() from tests.people;
 insert into public.admin_roles (user_id, role) select user_id, name from tests.people where name not in ('alice', 'bob');
 
 with c as (
   insert into public.customers (user_id, name, phone)
-  select user_id, name, '9000000000' from tests.people where name in ('alice', 'bob') returning id, name
+  select user_id, name, '9000000000' from tests.people where name in ('alice', 'bob')
+  on conflict (user_id) do update set name = excluded.name, phone = excluded.phone returning id, name -- created at sign-up
 ) insert into tests.ids select name, id from c;
 insert into public.addresses (customer_id, name, phone, line1, city, state, pincode)
 select tests.id(n), n, '9000000000', '1 Test Street', 'Guntur', 'Andhra Pradesh', '522001' from unnest(array['alice', 'bob']) n;

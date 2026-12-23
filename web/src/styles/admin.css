@@ -1,0 +1,42 @@
+/* Only for the admin panel. */
+.panel main { max-width: 44rem; }
+.panel nav { display: flex; overflow-x: auto; background: var(--paper); border-bottom: 1px solid var(--line); padding-inline: 0.5rem; scrollbar-width: thin; }
+.panel nav a { flex: none; display: flex; align-items: center; min-height: 3rem; padding-inline: 0.75rem; text-decoration: none; border-bottom: 3px solid transparent; }
+.panel nav a[aria-current] { font-weight: 700; border-color: var(--green); }
+.panel main > .button { width: 100%; margin-bottom: 1.25rem; }
+.back { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: -0.75rem; }
+.tiles { display: grid; gap: 0.75rem; grid-template-columns: 1fr 1fr; }
+.tiles .button:first-child:not(.light) { grid-column: 1 / -1; }
+.tiles .button { min-height: 4rem; padding-inline: 0.5rem; }
+
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.625rem; }
+.list > li, .card { background: #fff; border: 1px solid var(--line); border-radius: var(--round); padding: 0.875rem var(--space); }
+.list > li:has(> a) { padding: 0; }
+.list > li > a { display: block; padding: 0.875rem var(--space); color: inherit; text-decoration: none; }
+.list > li > a:hover { background: var(--leaf); border-radius: inherit; }
+.list strong { color: var(--green-dark); }
+.list p, .card p { margin: 0.125rem 0 0; font-size: 1rem; }
+.card { margin-bottom: 0.75rem; }
+.card ul { padding-left: 1.25rem; margin: 0.5rem 0 0; }
+.links { padding-left: 1.25rem; }
+.links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.photos { list-style: none; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+.photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--round); background: var(--leaf); }
+
+.status { display: inline-block; padding: 0.125rem 0.625rem; border-radius: 1rem; font-size: 0.875rem; font-weight: 600; background: #fdf0cf; color: #5c3f00; white-space: nowrap; }
+.passed, .received, .live { background: #d9ecdc; color: #14432c; }
+.failed, .stopped, .cancelled { background: #f9dedb; color: #7f1a12; }
+.hidden { background: #e6e6e1; color: #43483f; }
+
+dl { margin: 0 0 var(--space); background: #fff; border: 1px solid var(--line); border-radius: var(--round); padding: 0.25rem var(--space); }
+dl div { display: grid; grid-template-columns: 9rem 1fr; gap: 0.75rem; padding: 0.5rem 0; }
+dl div + div { border-top: 1px solid var(--line); }
+dt { color: var(--soft); }
+dd { margin: 0; min-width: 0; }
+.list + details { margin-top: 0.75rem; }
+details { background: var(--paper); border: 1px solid var(--line); border-radius: var(--round); margin-bottom: 0.75rem; padding-inline: var(--space); }
+summary { min-height: 3rem; padding-block: 0.75rem; font-weight: 600; color: var(--green); cursor: pointer; }
+details[open] { padding-bottom: 0.75rem; }
+form details { background: none; margin-bottom: 1.25rem; }
+.total { font-size: 1.25rem; min-height: 1.6em; }
+.upload { display: block; }

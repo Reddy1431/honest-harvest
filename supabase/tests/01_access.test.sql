@@ -6,7 +6,7 @@ select no_plan();
 select is_empty($$select relname from pg_class where relnamespace in ('public'::regnamespace, 'private'::regnamespace)
   and relkind = 'r' and not relrowsecurity$$, 'every table has row level security');
 select is_empty($$select p.proname from pg_proc p, unnest(array['anon', 'authenticated']) r
-  where p.pronamespace = 'public'::regnamespace and p.proname <> 'product_sources' and has_function_privilege(r, p.oid, 'execute')$$,
+  where p.pronamespace = 'public'::regnamespace and p.proname not in ('product_sources', 'staff_list', 'add_staff') and has_function_privilege(r, p.oid, 'execute')$$,
   'visitors and customers cannot call our server functions');
 select is_empty($$select t.tablename, r from pg_tables t, unnest(array['anon', 'authenticated', 'service_role']) r
   where t.schemaname = 'public' and t.tablename not in ('addresses', 'cart_items', 'admin_roles')
@@ -67,7 +67,7 @@ select tests.sign_out();
 
 -- Sourcing
 select tests.sign_in('sourcing');
-select is_empty('select * from public.customers', 'sourcing cannot see customers');
+select is_empty('select * from public.customers where user_id is distinct from auth.uid()', 'sourcing cannot see customers');
 select is_empty('select * from public.orders', 'sourcing cannot see orders');
 select lives_ok($$insert into public.purchases (supplier_id, product_id, bought_on, quantity_g, price_paise_per_kg)
   values (tests.id('Visited farmer'), tests.id('Oil'), current_date, 1000, 100)$$, 'sourcing can record a purchase');

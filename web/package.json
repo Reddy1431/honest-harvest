@@ -9,12 +9,14 @@
     "dev": "astro dev",
     "check": "astro check",
     "test": "node --test \"src/**/*.test.ts\"",
+    "test:api": "node --test \"tests/**/*.test.ts\"",
     "build": "cf build",
     "deploy": "cf deploy --prebuilt"
   },
   "dependencies": {
     "@astrojs/cloudflare": "15.0.0",
     "@astrojs/react": "7.1.11",
+    "@supabase/supabase-js": "2.121.0",
     "astro": "7.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

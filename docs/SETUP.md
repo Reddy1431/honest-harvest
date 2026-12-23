@@ -42,6 +42,25 @@ Done on 23 December 2026. The link to the test site is on the project's **Domain
 6. At the top of **Builds**, choose **Previews Base** and turn off **Builds for Preview branches**. Only `main` should build.
 7. Open **Deployments**, open the cancelled build and press **Retry build**. After this, every change to `main` updates the site by itself.
 
+## Login
+
+Nobody has a password. People sign in with a link sent by email, or with Google once it is switched on. Staff also need a code from an authenticator app.
+
+1. In Supabase, open **Authentication > URL Configuration**. Set **Site URL** to the address of the site. Add the same address followed by `/**` under **Redirect URLs**.
+2. Sign in on the website once with your own email.
+3. In Supabase, open **SQL Editor** and run this once, with your email in place of `YOUR EMAIL`:
+
+```sql
+insert into public.admin_roles (user_id, role) select id, 'owner' from auth.users where email = 'YOUR EMAIL';
+```
+
+4. Open `/admin/` on the website and set up two-step login. Then add a second authenticator under **My login**, so that a lost phone does not lock you out.
+5. Add staff on **Staff and settings**. They must sign in on the website once first.
+
+Until our own email sender is set up, Supabase sends the emails: at most 2 an hour, and only to members of the Supabase team.
+
+If the owner loses every authenticator, open **Authentication > Users** in Supabase, choose the person and remove their factors. They then set up two-step login again.
+
 ## Working on this computer
 
 | Task | Command, inside `web/` |
@@ -50,7 +69,8 @@ Done on 23 December 2026. The link to the test site is on the project's **Domain
 | Open the site | `npm run dev` |
 | Type checks | `npm run check` |
 | Website tests | `npm test` |
+| Tests of the whole system | `npm run test:api` (needs a local Supabase, see below) |
 
-Copy `web/.env.example` to `web/.dev.vars` and fill in the two values to see the categories. Git ignores that file.
+Copy `web/.env.example` to `web/.env` and fill in the values. Git ignores that file.
 
-The database tests run on GitHub. To run them here, install Docker and the Supabase CLI, then use `supabase db start` and `supabase test db`.
+The database and whole-system tests run on GitHub, on a Supabase that is created for the test and thrown away. To run them here, install Docker and the Supabase CLI, then follow the commands in `.github/workflows/checks.yml`.

@@ -32,7 +32,7 @@ export default function CategoryList() {
   return (
     <>
       <p>{categories.length} categories, read from the database.</p>
-      <ul>
+      <ul className="categories">
         {categories.map(({ id, name, we_buy }) => (
           <li key={id}>
             <strong>{name}</strong>

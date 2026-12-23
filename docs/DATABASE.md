@@ -139,9 +139,16 @@ Orders, payments and invoice numbers are written only by our server, never direc
 - `coupon_uses` was added, which makes 25 tables.
 - Buying cost is stored on the purchase, not the batch. Packing staff can see batches, so this keeps costs hidden from them.
 
+## Added in Phase 2
+
+- A customer record is created at the first sign-in.
+- `low_stock` and `near_expiry` are views that feed the alerts on the first admin screen.
+- Two file stores: `photos` (public) and `documents` (private, for lab reports and supplier papers).
+- The first batch marks its purchase as received. A received purchase cannot be cancelled.
+- The last owner cannot be removed.
+
 ## Left for later phases
 
-- **Phase 2:** creating the customer record at sign-up, file storage, low-stock and expiry alerts.
 - **Phase 3:** wishlist.
 - **Phase 4:** creating an order from a cart, with the price, discount and delivery fee calculation.
 - **Phase 5:** cancelling a paid order, order status from courier updates, the list of customers for a stopped batch.

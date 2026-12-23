@@ -7,5 +7,10 @@
   },
   "db": {
     "major_version": 17
+  },
+  // Used only by the tests. The hosted project keeps its own login settings.
+  "auth": {
+    "mfa": { "totp": { "enroll_enabled": true, "verify_enabled": true } },
+    "rate_limit": { "token_verifications": 300 }
   }
 }

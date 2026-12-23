@@ -17,3 +17,12 @@ One line each, newest last. The full database design is in [DATABASE.md](DATABAS
 - 2026-12-23: The Supabase address and public key are Cloudflare build variables. They are public values. Real secrets must use `bindings.secret()`.
 - 2026-12-23: TypeScript stays on version 6, because Astro's type checker does not support version 7 yet.
 - 2026-12-23: The test site link is not written in the repository, because it contains part of the owner's email address. The live shop will use its own domain.
+- 2026-12-23: Claude Code uses the skills listed in SKILLS.md in every phase. CLAUDE.md wins if a skill disagrees with it.
+- 2026-12-23: The owner asked Claude Code to build all phases without stopping, on the test site only. What is left for the owner is collected in OWNER-TODO.md.
+- 2026-12-23: Admin screens talk to Supabase with the staff member's own login. The database checks the role each time, so no admin server routes or admin keys exist.
+- 2026-12-23: Nobody has a password: email link or Google, plus an authenticator code for staff.
+- 2026-12-23: `@supabase/supabase-js` is the only library added for the login and the admin panel.
+- 2026-12-23: Every admin form sends its own number (`request_id`), so a double tap or a slow connection makes one record.
+- 2026-12-23: Lab reports and supplier papers are private and cannot be replaced or deleted. Product photos are public.
+- 2026-12-23: Near-expiry alerts start 30 days before the date. The owner can change this in the admin panel.
+- 2026-12-23: Whole-system tests run on GitHub against a real, temporary Supabase.
