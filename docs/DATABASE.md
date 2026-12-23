@@ -206,6 +206,11 @@ Orders, payments and invoice numbers are written only by our server, never direc
 - `batch_customers`: everyone who bought from a batch, with phone and email.
 - `report`: sales by day, profit by product, waste and repeat customers. Delivery cost is what the courier charged.
 
+## Added in Phase 6
+
+- Photos of a problem: only from a customer whose food was sent, and at most 40 for each customer.
+- `empty_old_messages` runs every night. It empties payment and courier messages after 90 days and keeps only their numbers.
+
 ## Left for later phases
 
 - **In the plan but in no phase yet:** reviews, banners, gift boxes and referral rewards.

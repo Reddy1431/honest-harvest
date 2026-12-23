@@ -53,3 +53,8 @@ One line each, newest last. The full database design is in [DATABASE.md](DATABAS
 - 2026-12-23: Two refused cash on delivery parcels switch off cash on delivery for that customer.
 - 2026-12-23: Closing an account erases the login, name, phone, email, addresses, cart and saved food. Past orders and invoices keep the name and address printed on them, because tax and food safety rules need the records.
 - 2026-12-23: Reports are worked out when the owner opens them. There is no analytics service.
+- 2026-12-24: The daily backup runs in a second, private GitHub repository, because Supabase advises never to keep copies of data in a public one. Every backup is restored at once to prove that it works.
+- 2026-12-24: A backup holds the data only. The tables themselves come from the files in `supabase/migrations`.
+- 2026-12-24: Photos and lab reports are not in the backup, because the free storage at GitHub is too small. The owner keeps the original papers.
+- 2026-12-24: Payment and courier messages are emptied after 90 days, to keep as few personal details as possible.
+- 2026-12-24: To stop all orders, the owner sets the delivery pincodes to 999999. No extra switch was built.
