@@ -60,7 +60,7 @@ jobs:
           db=postgresql://postgres:postgres@127.0.0.1:54322/postgres
           count() { psql "$db" -qtAXc "select string_agg(name || rows, ' ' order by name) from (select format('%I.%I ', schemaname, tablename) as name, (xpath('//c/text()', query_to_xml(format('select count(*) as c from %I.%I', schemaname, tablename), false, true, '')))[1]::text as rows from pg_tables where schemaname in ('public', 'private') or schemaname = 'auth' and tablename = 'users') t"; }
           before=$(count)
-          bash supabase/backup/backup.sh "$db" backup.gpg
+          bash -x supabase/backup/backup.sh "$db" backup.gpg > log.txt 2>&1 || { echo "::error::$(tail -c 2500 log.txt | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')"; exit 1; }
           echo "$before"
           [[ "$before" == "$(count)" ]] || { echo "FAILED: some tables are different after restoring: $(count)"; exit 1; }
           ! grep -a -q "example.test" backup.gpg || { echo "FAILED: the file can be read without the password"; exit 1; }
