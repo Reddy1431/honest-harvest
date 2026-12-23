@@ -11,11 +11,14 @@ How the test site is connected. Passwords and secret keys are typed only into Su
 
 ## Supabase (test database)
 
-1. Create a project named `honest-harvest-test` in the Mumbai region. Save the database password in a password manager.
-2. Open **Project Settings > Integrations > GitHub**, and connect `Reddy1431/honest-harvest`.
-3. Set **Working directory** to `.` and the production branch to `main`.
-4. Turn on **Deploy to production**, then **Enable integration**. "Production" here means this test project.
-5. Sample products are not added automatically. Run `supabase/seed.sql` once in the **SQL Editor**. Never do this in the live project.
+Done on 23 December 2026. The project is `honest-harvest-test`, in the "Bolt Supabase" organization.
+
+1. Create a project in the Mumbai region. Turn off **Grant API access to new tables automatically**. Save the database password in a password manager.
+2. Open **Project Settings > Integrations**, click **Connect GitHub** and authorize Supabase.
+3. Click **Add GitHub Repositories**, choose **Only select repositories**, and pick `honest-harvest`.
+4. Choose the repository, then set **Working directory** to `.` and the production branch to `main`.
+5. Turn on **Deploy to production**, then **Enable integration**. "Production" here means this test project.
+6. Sample products are not added automatically. Run `supabase/seed.sql` once in the **SQL Editor**. Never do this in the live project.
 
 The free plan allows two active projects. Keep the second one for the live shop.
 
